@@ -51,6 +51,13 @@ i-Drill is a comprehensive intelligent drilling automation platform that combine
 
 ## 🚀 Quick Start
 
+### 📚 Documentation
+
+**For complete setup guides, please refer to:**
+- 📖 **[Complete Dashboard Guide (Persian)](DASHBOARD_COMPLETE_GUIDE_FA.md)** - راهنمای کامل فارسی
+- ⚡ **[Quick Start Guide](DASHBOARD_QUICK_START.md)** - راهنمای سریع
+- 🌐 **[Setup Guide (English)](DASHBOARD_SETUP_EN.md)** - English setup guide
+
 ### Prerequisites
 
 - Docker & Docker Compose
@@ -71,7 +78,7 @@ i-Drill is a comprehensive intelligent drilling automation platform that combine
    ```
 
 3. **Access the application**:
-   - Frontend: http://localhost:3000
+   - Frontend: http://localhost:3001 (or 3000)
    - Backend API: http://localhost:8001
    - API Docs: http://localhost:8001/docs
 
