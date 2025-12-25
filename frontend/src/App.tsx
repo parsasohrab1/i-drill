@@ -6,6 +6,16 @@ import { AuthProvider } from './context/AuthContext'
 import NewLayout from './components/Layout/NewLayout'
 import { ToastContainer } from './components/UI/Toast'
 import AdminDashboard from './pages/AdminDashboard/AdminDashboard'
+import EngineerDashboard from './pages/EngineerDashboard/EngineerDashboard'
+import RealTimeMonitoring from './pages/RealTimeMonitoring/RealTimeMonitoring'
+import GaugePage from './pages/Gauge/GaugePage'
+import SensorPage from './pages/Sensor/SensorPage'
+import ControlPage from './pages/Control/ControlPage'
+import RPMPage from './pages/RPM/RPMPage'
+import HistoricalData from './pages/HistoricalData/HistoricalData'
+import Predictions from './pages/Predictions/Predictions'
+import Maintenance from './pages/Maintenance/Maintenance'
+import Reporting from './pages/Reporting/Reporting'
 import Login from './pages/Login/Login'
 
 function App() {
@@ -26,9 +36,19 @@ function App() {
                 element={
                   <NewLayout>
                     <Routes>
-                      <Route path="/" element={<AdminDashboard />} />
-                      <Route path="/admin" element={<AdminDashboard />} />
+                      <Route path="/" element={<RealTimeMonitoring />} />
                       <Route path="/dashboard" element={<AdminDashboard />} />
+                      <Route path="/admin" element={<AdminDashboard />} />
+                      <Route path="/engineer" element={<EngineerDashboard />} />
+                      <Route path="/realtime" element={<RealTimeMonitoring />} />
+                      <Route path="/display/gauge" element={<GaugePage />} />
+                      <Route path="/display/sensor" element={<SensorPage />} />
+                      <Route path="/display/control" element={<ControlPage />} />
+                      <Route path="/display/rpm" element={<RPMPage />} />
+                      <Route path="/historical" element={<HistoricalData />} />
+                      <Route path="/predictions" element={<Predictions />} />
+                      <Route path="/maintenance" element={<Maintenance />} />
+                      <Route path="/reporting" element={<Reporting />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </NewLayout>
