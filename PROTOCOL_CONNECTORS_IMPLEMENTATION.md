@@ -328,3 +328,4 @@ curl -X POST http://localhost:8001/api/v1/protocol-connectors/modbus \
 **تاریخ پیاده‌سازی:** 2025-01-27  
 **وضعیت:** ✅ تکمیل شده
 
+

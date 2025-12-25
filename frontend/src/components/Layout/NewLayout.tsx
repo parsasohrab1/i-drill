@@ -46,18 +46,9 @@ const ROLE_LABEL: Record<UserRole, string> = {
 
 const menuSections: MenuSection[] = [
   {
-    title: 'Monitoring',
+    title: 'Admin',
     items: [
-      { name: 'RTM - Real Time Monitoring', path: '/realtime', icon: Eye, roles: ['viewer', 'operator', 'engineer'] },
-      { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-      { name: 'RTO - Real Time Optimization', path: '/rto', icon: Target, roles: ['viewer', 'operator', 'engineer'] },
-      { name: 'DVR - Data Validation & Reconciliation', path: '/dvr-page', icon: Database, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-      { name: 'PDM - Predictive Maintenance', path: '/pdm', icon: Wrench, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-      { name: 'Data', path: '/data', icon: Database, roles: ['viewer', 'operator', 'engineer'] },
-      { name: 'Predictions', path: '/predictions', icon: Activity, roles: ['engineer'] },
-      { name: 'DVR Monitoring', path: '/dvr', icon: Database, roles: ['engineer', 'maintenance'] },
-      { name: 'Maintenance', path: '/maintenance', icon: Wrench, roles: ['maintenance'] },
-      { name: 'RL Agent', path: '/display/rl', icon: Cpu, roles: ['engineer'] },
+      { name: 'Admin Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
     ],
   },
 ]
@@ -86,7 +77,7 @@ export default function NewLayout({ children }: LayoutProps) {
   }, [role])
 
   const currentRouteAllowed = useMemo(() => {
-    const normalizedPath = location.pathname === '/' ? '/realtime' : location.pathname
+    const normalizedPath = location.pathname === '/' ? '/dashboard' : location.pathname
     return menuSections.some((section) =>
       section.items.some((item) => item.path === normalizedPath && item.roles.includes(role))
     )

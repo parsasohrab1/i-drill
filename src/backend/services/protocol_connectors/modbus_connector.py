@@ -335,3 +335,4 @@ class ModbusConnector:
         
         self.running = False
 
+
