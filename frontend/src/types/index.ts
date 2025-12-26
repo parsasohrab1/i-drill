@@ -15,7 +15,6 @@ export interface SensorDataPoint {
   gamma_ray?: number
   resistivity?: number
   pump_status?: number
-  compressor_status?: number
   power_consumption?: number
   vibration_level?: number
   bit_temperature?: number

@@ -29,7 +29,6 @@ interface SensorDataPoint {
   flow_in?: number
   flow_out?: number
   pump_status?: number
-  compressor_status?: number
   power_consumption?: number
   vibration_level?: number
   bit_temperature?: number
@@ -100,7 +99,6 @@ export default function RealTimeDataTab() {
         flow_in: wsData.data.flow_in || 0,
         flow_out: wsData.data.flow_out || 0,
         pump_status: wsData.data.pump_status || 0,
-        compressor_status: wsData.data.compressor_status || 0,
         power_consumption: wsData.data.power_consumption || 0,
         vibration_level: wsData.data.vibration_level || wsData.data.vibration || 0,
         bit_temperature: wsData.data.bit_temperature || 0,
@@ -151,7 +149,6 @@ export default function RealTimeDataTab() {
         flow_in: item.flow_in || 0,
         flow_out: item.flow_out || 0,
         pump_status: item.pump_status || 0,
-        compressor_status: item.compressor_status || 0,
         power_consumption: item.power_consumption || 0,
         vibration_level: item.vibration_level || item.vibration || 0,
         bit_temperature: item.bit_temperature || 0,

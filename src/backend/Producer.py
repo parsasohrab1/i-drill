@@ -56,7 +56,7 @@ start_time = datetime(2025, 1, 1, 0, 0, 0)
 
 failure_types = [
     'Motor_Failure', 'Pump_Leak', 'Hydraulic_Failure',
-    'Bit_Wear', 'High_Vibration', 'Sensor_Fault', 'Compressor_Failure'
+    'Bit_Wear', 'High_Vibration', 'Sensor_Fault', 'Drill_String_Failure'
 ]
 
 def json_serializer(obj):
@@ -112,7 +112,6 @@ def generate_sensor_data(device_id, timestamp):
         'gamma_ray': max(0, np.random.normal(85, 15)),
         'resistivity': max(0, np.random.normal(20, 5)),
         'pump_status': np.random.choice([0, 1], p=[0.01, 0.99]),
-        'compressor_status': np.random.choice([0, 1], p=[0.02, 0.98]),
         'power_consumption': max(0, np.random.normal(200, 20)),
         'vibration_level': max(0, np.random.normal(0.8, 0.3)),
         'bit_temperature': np.random.normal(90, 5),

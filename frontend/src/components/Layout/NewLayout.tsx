@@ -202,8 +202,8 @@ export default function NewLayout({ children }: LayoutProps) {
                 <DrillingRigIcon size={24} className="text-white" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-white">TURBIN Generator</div>
-                <div className="text-xs text-gray-400">i-Drill Control System</div>
+                <div className="text-sm font-semibold text-white">i-Drill</div>
+                <div className="text-xs text-gray-400">Intelligent Drilling Control System</div>
               </div>
             </div>
           </div>
@@ -253,7 +253,7 @@ export default function NewLayout({ children }: LayoutProps) {
           </div>
         </main>
 
-        {/* Right Sidebar - TURBIN Style */}
+        {/* Right Sidebar - i-Drill Style */}
         <aside
           className={`fixed top-[64px] bottom-0 right-0 z-20 lg:z-auto lg:relative lg:w-64 w-64 transform transition-transform duration-200 ${
             isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
@@ -262,8 +262,8 @@ export default function NewLayout({ children }: LayoutProps) {
           <div className="h-full overflow-y-auto">
             {/* Sidebar Header */}
             <div className="bg-gradient-to-r from-[#7CB342] to-[#8BC34A] px-4 py-4 border-b border-[#689F38]">
-              <div className="text-white font-bold text-lg">TURBIN Generator</div>
-              <div className="text-white/80 text-xs mt-1">Control Panel</div>
+              <div className="text-white font-bold text-lg">i-Drill</div>
+              <div className="text-white/80 text-xs mt-1">Drilling Control System</div>
             </div>
 
             {/* Menu Items */}

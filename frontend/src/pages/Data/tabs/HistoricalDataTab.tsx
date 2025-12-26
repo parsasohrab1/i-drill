@@ -26,7 +26,6 @@ const PLC_METRICS = [
   { key: 'vibration_level', label: 'Vibration', unit: 'g', color: '#f43f5e', icon: 'Activity' },
   { key: 'power_consumption', label: 'Power Consumption', unit: 'kW', color: '#eab308', icon: 'Zap' },
   { key: 'pump_status', label: 'Pump Status', unit: '', color: '#6366f1', icon: 'Activity' },
-  { key: 'compressor_status', label: 'Compressor Status', unit: '', color: '#8b5cf6', icon: 'Activity' },
 ]
 
 // LWD/MWD Parameters
@@ -110,7 +109,6 @@ export default function HistoricalDataTab() {
       vibration_level: item.vibration_level || item.vibration || 0,
       power_consumption: item.power_consumption || 0,
       pump_status: item.pump_status || 0,
-      compressor_status: item.compressor_status || 0,
       // LWD/MWD
       gamma_ray: item.gamma_ray || 0,
       resistivity: item.resistivity || 0,

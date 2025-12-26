@@ -4,6 +4,7 @@ Database manager for PostgreSQL operations
 import psycopg2
 from psycopg2 import pool
 import logging
+import os
 from typing import Dict, Any, Optional, List
 from contextlib import contextmanager
 from config_loader import config_loader
@@ -23,14 +24,25 @@ class DatabaseManager:
         try:
             db_config = config_loader.get_database_config()
             
+            # Ensure username is postgres (not drill_user)
+            username = db_config.get('username', 'postgres')
+            if username == 'drill_user':
+                logger.warning("Fixing username from drill_user to postgres")
+                username = 'postgres'
+            
+            # Get password from environment if not in config
+            password = db_config.get('password', '')
+            if not password or password == '${DB_PASSWORD}':
+                password = os.getenv('DB_PASSWORD', 'postgres')
+            
             self.connection_pool = psycopg2.pool.ThreadedConnectionPool(
                 minconn=1,
                 maxconn=db_config.get('pool_size', 10),
                 host=db_config.get('host', 'localhost'),
                 port=db_config.get('port', 5432),
                 database=db_config.get('database', 'drilling_db'),
-                user=db_config.get('username', 'drill_user'),
-                password=db_config.get('password', ''),
+                user=username,
+                password=password,
             )
             logger.info("Database connection pool initialized")
             self.available = True
@@ -88,7 +100,6 @@ class DatabaseManager:
                         gamma_ray FLOAT,
                         resistivity FLOAT,
                         pump_status INTEGER,
-                        compressor_status INTEGER,
                         power_consumption FLOAT,
                         vibration_level FLOAT,
                         bit_temperature FLOAT,
@@ -104,14 +115,14 @@ class DatabaseManager:
                         timestamp, rig_id, depth, wob, rpm, torque, rop,
                         mud_flow_rate, mud_pressure, mud_temperature, mud_density,
                         mud_viscosity, mud_ph, gamma_ray, resistivity,
-                        pump_status, compressor_status, power_consumption,
+                        pump_status, power_consumption,
                         vibration_level, bit_temperature, motor_temperature, status
                     ) VALUES (
                         %(Timestamp)s, %(Rig_ID)s, %(Depth)s, %(WOB)s, %(RPM)s,
                         %(Torque)s, %(ROP)s, %(Mud_Flow_Rate)s, %(Mud_Pressure)s,
                         %(Mud_Temperature)s, %(Mud_Density)s, %(Mud_Viscosity)s,
                         %(Mud_PH)s, %(Gamma_Ray)s, %(Resistivity)s,
-                        %(Pump_Status)s, %(Compressor_Status)s, %(Power_Consumption)s,
+                        %(Pump_Status)s, %(Power_Consumption)s,
                         %(Vibration_Level)s, %(Bit_Temperature)s, %(Motor_Temperature)s,
                         %(status)s
                     )

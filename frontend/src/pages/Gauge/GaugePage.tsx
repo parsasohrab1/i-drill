@@ -3,48 +3,58 @@ import { CircularGauge, LinearGauge } from '@/components/Gauges'
 
 export default function GaugePage() {
   const [sensorData, setSensorData] = useState({
-    frequency: 0,
-    amplitude: 0,
-    psiCompers: 0,
-    psiCompersS: 0,
-    psiTurbin: 0,
-    psiTurbin2: 0,
-    relativeTemp: 0,
-    surfaceTemp: 0,
-    internalTemp: 0,
-    pointTemp: 0,
-    fluctuatingTemp: 0,
-    freezingPoint: 0,
-    dewPoint: 0,
-    tempVis: 0,
-    flashPoint: 0,
-    tbn: 0,
-    pressureC: 0,
-    pressureT: 0
+    // Drilling Parameters
+    wob: 0,              // Weight on Bit (lbs)
+    rpm: 0,              // Rotary Speed (rpm)
+    torque: 0,           // Torque (ft-lbs)
+    rop: 0,              // Rate of Penetration (ft/hr)
+    depth: 0,            // Current Depth (ft)
+    hookLoad: 0,         // Hook Load (lbs)
+    // Pressure Parameters
+    mudPressure: 0,      // Mud Pressure (psi)
+    standpipePressure: 0, // Standpipe Pressure (psi)
+    casingPressure: 0,   // Casing Pressure (psi)
+    annulusPressure: 0,  // Annulus Pressure (psi)
+    pumpPressure: 0,    // Pump Pressure (psi)
+    // Flow Parameters
+    mudFlow: 0,          // Mud Flow Rate (gpm)
+    // Temperature Parameters
+    mudTemperature: 0,   // Mud Temperature (°C)
+    bitTemperature: 0,   // Bit Temperature (°C)
+    motorTemperature: 0, // Motor Temperature (°C)
+    surfaceTemperature: 0, // Surface Temperature (°C)
+    // Mud Properties
+    mudDensity: 0,       // Mud Density (ppg)
+    mudViscosity: 0      // Mud Viscosity (cP)
   })
 
-  // Simulate real-time data updates
+  // Simulate real-time data updates with drilling parameters
   useEffect(() => {
     const interval = setInterval(() => {
       setSensorData({
-        frequency: Math.random() * 100,
-        amplitude: Math.random() * 1000,
-        psiCompers: Math.random() * 1000,
-        psiCompersS: Math.random() * 1000,
-        psiTurbin: Math.random() * 1000,
-        psiTurbin2: Math.random() * 1000,
-        relativeTemp: Math.random() * 100,
-        surfaceTemp: Math.random() * 100,
-        internalTemp: Math.random() * 100,
-        pointTemp: Math.random() * 100,
-        fluctuatingTemp: Math.random() * 100,
-        freezingPoint: Math.random() * 100,
-        dewPoint: Math.random() * 100,
-        tempVis: Math.random() * 100,
-        flashPoint: Math.random() * 100,
-        tbn: Math.random() * 100,
-        pressureC: Math.random() * 200 - 100,
-        pressureT: Math.random() * 200 - 100
+        // Drilling Parameters (realistic ranges)
+        wob: 15000 + Math.random() * 35000,        // 15,000 - 50,000 lbs
+        rpm: 80 + Math.random() * 120,             // 80 - 200 rpm
+        torque: 5000 + Math.random() * 15000,      // 5,000 - 20,000 ft-lbs
+        rop: 10 + Math.random() * 30,              // 10 - 40 ft/hr
+        depth: 5000 + Math.random() * 5000,       // 5,000 - 10,000 ft
+        hookLoad: 120000 + Math.random() * 30000,  // 120,000 - 150,000 lbs
+        // Pressure Parameters
+        mudPressure: 2500 + Math.random() * 2000,   // 2,500 - 4,500 psi
+        standpipePressure: 2800 + Math.random() * 1200, // 2,800 - 4,000 psi
+        casingPressure: 2000 + Math.random() * 1000,    // 2,000 - 3,000 psi
+        annulusPressure: 2200 + Math.random() * 800,    // 2,200 - 3,000 psi
+        pumpPressure: 3000 + Math.random() * 1500,      // 3,000 - 4,500 psi
+        // Flow Parameters
+        mudFlow: 600 + Math.random() * 600,        // 600 - 1,200 gpm
+        // Temperature Parameters
+        mudTemperature: 60 + Math.random() * 30,   // 60 - 90 °C
+        bitTemperature: 100 + Math.random() * 30,  // 100 - 130 °C
+        motorTemperature: 70 + Math.random() * 30, // 70 - 100 °C
+        surfaceTemperature: 20 + Math.random() * 15, // 20 - 35 °C
+        // Mud Properties
+        mudDensity: 10 + Math.random() * 6,        // 10 - 16 ppg
+        mudViscosity: 20 + Math.random() * 30       // 20 - 50 cP
       })
     }, 1000)
 
@@ -68,195 +78,170 @@ export default function GaugePage() {
         </div>
       </div>
 
-      {/* Frequency Section */}
+      {/* Main Drilling Parameters */}
       <div className="mb-8">
-        <h2 className="text-xl font-bold text-green-400 italic mb-4">Frequency</h2>
+        <h2 className="text-xl font-bold text-green-400 italic mb-4">Drilling Parameters</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+          <CircularGauge
+            label="WOB"
+            value={sensorData.wob}
+            min={0}
+            max={50000}
+            unit="lbs"
+          />
+          <CircularGauge
+            label="RPM"
+            value={sensorData.rpm}
+            min={0}
+            max={200}
+            unit="rpm"
+          />
+          <CircularGauge
+            label="Torque"
+            value={sensorData.torque}
+            min={0}
+            max={20000}
+            unit="ft-lbs"
+          />
+          <CircularGauge
+            label="ROP"
+            value={sensorData.rop}
+            min={0}
+            max={50}
+            unit="ft/hr"
+          />
+        </div>
+      </div>
+
+      {/* Pressure Monitoring */}
+      <div className="mb-8">
+        <h2 className="text-xl font-bold text-green-400 italic mb-4">Pressure Monitoring</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-6">
+          <CircularGauge
+            label="Mud Pressure"
+            value={sensorData.mudPressure}
+            min={0}
+            max={5000}
+            unit="psi"
+          />
+          <CircularGauge
+            label="Standpipe"
+            value={sensorData.standpipePressure}
+            min={0}
+            max={5000}
+            unit="psi"
+          />
+          <CircularGauge
+            label="Casing"
+            value={sensorData.casingPressure}
+            min={0}
+            max={3000}
+            unit="psi"
+          />
+          <CircularGauge
+            label="Annulus"
+            value={sensorData.annulusPressure}
+            min={0}
+            max={3000}
+            unit="psi"
+          />
+          <CircularGauge
+            label="Pump"
+            value={sensorData.pumpPressure}
+            min={0}
+            max={5000}
+            unit="psi"
+          />
+        </div>
+      </div>
+
+      {/* Flow and Load Parameters */}
+      <div className="mb-8">
+        <h2 className="text-xl font-bold text-green-400 italic mb-4">Flow & Load</h2>
         <div className="grid grid-cols-2 gap-6">
-          <CircularGauge
-            label="amplitude"
-            value={sensorData.amplitude}
+          <LinearGauge
+            label="Mud Flow Rate"
+            value={sensorData.mudFlow}
             min={0}
-            max={100}
-            unit=""
+            max={2000}
+            unit="gpm"
           />
-          <CircularGauge
-            label="frequence"
-            value={sensorData.frequency}
-            min={0}
-            max={1000}
-            unit=""
+          <LinearGauge
+            label="Hook Load"
+            value={sensorData.hookLoad}
+            min={100000}
+            max={200000}
+            unit="lbs"
           />
         </div>
       </div>
 
-      {/* Pressure Sections */}
-      <div className="grid grid-cols-3 gap-8 mb-8">
-        {/* Absolute Pressure */}
-        <div>
-          <h2 className="text-xl font-bold text-green-400 italic mb-4">Absolute Pressure</h2>
-          <div className="space-y-4">
-            <CircularGauge
-              label="psi-compers"
-              value={sensorData.psiCompers}
-              min={0}
-              max={1000}
-              unit=""
-            />
-            <CircularGauge
-              label="psi-turbin"
-              value={sensorData.psiTurbin}
-              min={0}
-              max={1000}
-              unit=""
-            />
-          </div>
-        </div>
-
-        {/* Static Pressure */}
-        <div>
-          <h2 className="text-xl font-bold text-green-400 italic mb-4">Static Pressure</h2>
-          <div className="space-y-4">
-            <CircularGauge
-              label="psi-compers_s"
-              value={sensorData.psiCompersS}
-              min={0}
-              max={1000}
-              unit=""
-            />
-            <CircularGauge
-              label="psi-turbin_2"
-              value={sensorData.psiTurbin2}
-              min={0}
-              max={1000}
-              unit=""
-            />
-          </div>
-        </div>
-
-        {/* Dynamic Pressure */}
-        <div>
-          <h2 className="text-xl font-bold text-green-400 italic mb-4">Dynamic Pressure</h2>
-          <div className="space-y-4">
-            <CircularGauge
-              label="psi-comper.s"
-              value={sensorData.psiCompers}
-              min={0}
-              max={1000}
-              unit=""
-            />
-            <CircularGauge
-              label="psi-turbin"
-              value={sensorData.psiTurbin}
-              min={0}
-              max={1000}
-              unit=""
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Pressure Linear Gauges */}
+      {/* Temperature Monitoring */}
       <div className="mb-8">
-        <h2 className="text-xl font-bold text-green-400 italic mb-4">Pressure</h2>
-        <div className="flex gap-8 justify-center">
+        <h2 className="text-xl font-bold text-green-400 italic mb-4">Temperature Monitoring</h2>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
           <LinearGauge
-            label="P_C"
-            value={sensorData.pressureC}
-            min={-100}
-            max={100}
-            unit=""
+            label="Mud Temperature"
+            value={sensorData.mudTemperature}
+            min={20}
+            max={150}
+            unit="°C"
           />
           <LinearGauge
-            label="P_T"
-            value={sensorData.pressureT}
-            min={-100}
-            max={100}
-            unit=""
+            label="Bit Temperature"
+            value={sensorData.bitTemperature}
+            min={50}
+            max={200}
+            unit="°C"
+          />
+          <LinearGauge
+            label="Motor Temperature"
+            value={sensorData.motorTemperature}
+            min={40}
+            max={120}
+            unit="°C"
+          />
+          <LinearGauge
+            label="Surface Temperature"
+            value={sensorData.surfaceTemperature}
+            min={0}
+            max={50}
+            unit="°C"
           />
         </div>
       </div>
 
-      {/* Temperature Section */}
-      <div>
-        <h2 className="text-xl font-bold text-green-400 italic mb-4">TEMP</h2>
-        <div className="grid grid-cols-7 gap-4">
-          <LinearGauge
-            label="Relative Temp"
-            value={sensorData.relativeTemp}
-            min={0}
-            max={100}
-            unit=""
-          />
-          <LinearGauge
-            label="Surface Temp"
-            value={sensorData.surfaceTemp}
-            min={0}
-            max={100}
-            unit=""
-          />
-          <LinearGauge
-            label="Internal Temp"
-            value={sensorData.internalTemp}
-            min={0}
-            max={100}
-            unit=""
-          />
-          <LinearGauge
-            label="Point Temp"
-            value={sensorData.pointTemp}
-            min={0}
-            max={100}
-            unit=""
-          />
-          <LinearGauge
-            label="Fluctuating Temp"
-            value={sensorData.fluctuatingTemp}
-            min={0}
-            max={100}
-            unit=""
-          />
-          <LinearGauge
-            label="Freezing Point"
-            value={sensorData.freezingPoint}
-            min={0}
-            max={100}
-            unit=""
-          />
-          <LinearGauge
-            label="Dew Point"
-            value={sensorData.dewPoint}
-            min={0}
-            max={100}
-            unit=""
-          />
-        </div>
-      </div>
-
-      {/* Viscosity Section */}
+      {/* Mud Properties */}
       <div className="mt-8">
-        <h2 className="text-xl font-bold text-green-400 italic mb-4">Viscosity</h2>
-        <div className="grid grid-cols-3 gap-4">
+        <h2 className="text-xl font-bold text-green-400 italic mb-4">Mud Properties</h2>
+        <div className="grid grid-cols-2 gap-6">
           <LinearGauge
-            label="Temp_vis"
-            value={sensorData.tempVis}
-            min={0}
-            max={100}
-            unit=""
+            label="Mud Density"
+            value={sensorData.mudDensity}
+            min={8}
+            max={20}
+            unit="ppg"
           />
           <LinearGauge
-            label="Flash Point"
-            value={sensorData.flashPoint}
-            min={0}
+            label="Mud Viscosity"
+            value={sensorData.mudViscosity}
+            min={1}
             max={100}
-            unit=""
+            unit="cP"
           />
-          <LinearGauge
-            label="TBN"
-            value={sensorData.tbn}
-            min={0}
-            max={100}
-            unit=""
-          />
+        </div>
+      </div>
+
+      {/* Depth Display */}
+      <div className="mt-8">
+        <div className="bg-gray-800 rounded-lg p-6 border border-gray-600">
+          <h2 className="text-xl font-bold text-green-400 italic mb-4">Current Depth</h2>
+          <div className="text-center">
+            <div className="text-6xl font-mono font-bold text-cyan-400">
+              {sensorData.depth.toFixed(1)}
+            </div>
+            <div className="text-2xl text-gray-400 mt-2">feet</div>
+          </div>
         </div>
       </div>
     </div>
