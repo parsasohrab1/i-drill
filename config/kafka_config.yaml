@@ -19,7 +19,7 @@ database:
   host: "localhost"
   port: 5432
   database: "drilling_db"
-  username: "drill_user"
+  username: "postgres"
   password: "${DB_PASSWORD}"
   pool_size: 10
   max_overflow: 20
