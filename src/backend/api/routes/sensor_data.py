@@ -296,14 +296,28 @@ async def websocket_sensor_data(websocket: WebSocket, rig_id: str):
     from utils.security_logging import log_security_event
     
     # Authenticate WebSocket connection
+    import os
+    APP_ENV = os.getenv("APP_ENV", "development").lower()
+    
     user = await authenticate_websocket(websocket)
     if not user:
-        # authenticate_websocket already closes the connection on failure
-        return
+        # In development mode, allow anonymous connections
+        if APP_ENV != "production":
+            logger.info("WebSocket connection without authentication (development mode)")
+            # Create a minimal user object for development
+            class AnonymousUser:
+                id = 0
+                username = "anonymous_dev"
+                role = "viewer"
+            user = AnonymousUser()
+        else:
+            # authenticate_websocket already closes the connection on failure in production
+            return
     
     # Check rate limiting before accepting connection
+    user_id = user.id if hasattr(user, 'id') else 0
     is_allowed, reason = websocket_rate_limiter.check_connection_allowed(
-        websocket, user_id=user.id
+        websocket, user_id=user_id
     )
     if not is_allowed:
         await websocket.close(code=1008, reason=reason or "Rate limit exceeded")
@@ -314,21 +328,25 @@ async def websocket_sensor_data(websocket: WebSocket, rig_id: str):
             user_id=user.id,
             details={"reason": reason, "rig_id": rig_id}
         )
-        logger.warning(f"WebSocket connection rate limited: {reason} (user: {user.username})")
+        username = user.username if hasattr(user, 'username') else "anonymous"
+        logger.warning(f"WebSocket connection rate limited: {reason} (user: {username})")
         return
     
     # Validate rig_id format to prevent injection attacks
     if not validate_rig_id(rig_id):
         await websocket.close(code=1008, reason="Invalid rig_id format")
-        logger.warning(f"WebSocket connection rejected: invalid rig_id format: {rig_id} (user: {user.username})")
+        username = user.username if hasattr(user, 'username') else "anonymous"
+        logger.warning(f"WebSocket connection rejected: invalid rig_id format: {rig_id} (user: {username})")
         return
     
     # Register connection with rate limiter
-    websocket_rate_limiter.register_connection(websocket, user_id=user.id)
+    user_id = user.id if hasattr(user, 'id') else 0
+    username = user.username if hasattr(user, 'username') else "anonymous"
+    websocket_rate_limiter.register_connection(websocket, user_id=user_id)
     
     # Connect WebSocket with user authentication
-    await websocket_manager.connect(websocket, rig_id, user_id=user.id)
-    logger.info(f"WebSocket connection established for rig {rig_id} (user: {user.username}, user_id: {user.id})")
+    await websocket_manager.connect(websocket, rig_id, user_id=user_id)
+    logger.info(f"WebSocket connection established for rig {rig_id} (user: {username}, user_id: {user_id})")
     
     consumer_id = None
     

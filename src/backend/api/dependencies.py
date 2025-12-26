@@ -94,7 +94,8 @@ async def authenticate_websocket(websocket: WebSocket) -> Optional[UserDB]:
     Authenticate WebSocket connection using token.
     
     Validates the token and returns the authenticated user.
-    Closes the WebSocket connection if authentication fails.
+    In development mode, allows anonymous connections if no token is provided.
+    Closes the WebSocket connection if authentication fails in production.
     
     Args:
         websocket: FastAPI WebSocket instance
@@ -102,11 +103,34 @@ async def authenticate_websocket(websocket: WebSocket) -> Optional[UserDB]:
     Returns:
         Authenticated user object or None if authentication fails
     """
+    import os
+    APP_ENV = os.getenv("APP_ENV", "development").lower()
+    
     try:
         # Get token from WebSocket
         token = await get_token_from_websocket(websocket)
         
         if not token:
+            # In development mode, allow anonymous connections
+            if APP_ENV != "production":
+                logger.info("WebSocket connection without token (development mode - allowing anonymous)")
+                # Try to get or create a default anonymous user for development
+                try:
+                    # Try to get default admin user
+                    user = auth_service.get_user_by_username("admin")
+                    if user:
+                        logger.info(f"Using default admin user for WebSocket: {user.username}")
+                        return user
+                except Exception as e:
+                    logger.warning(f"Could not get default user: {e}")
+                
+                # If no user found, return None and let the WebSocket handler deal with it
+                # The WebSocket endpoint should handle anonymous connections in development
+                logger.info("No default user found - WebSocket will work without authentication in development")
+                # Return None - the WebSocket handler should allow this in development
+                return None
+            
+            # In production, require authentication
             from utils.security_logging import log_security_event, SecurityEventType
             await websocket.close(code=1008, reason="Authentication required")
             log_security_event(
