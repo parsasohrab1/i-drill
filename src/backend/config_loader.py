@@ -68,6 +68,11 @@ class ConfigLoader:
         """Get logging configuration"""
         config = self.load_config()
         return config.get('logging', {})
+    
+    def reload_config(self):
+        """Force reload configuration from file (clears cache)"""
+        self._config = None
+        return self.load_config()
 
 # Global instance
 config_loader = ConfigLoader()

@@ -69,7 +69,7 @@ class DataRetentionService:
         host = db_config.get('host', 'localhost')
         port = db_config.get('port', 5432)
         database = db_config.get('database', 'drilling_db')
-        username = db_config.get('username', 'drill_user')
+        username = db_config.get('username', 'postgres')
         password = db_config.get('password', '')
         
         return f"postgresql://{username}:{password}@{host}:{port}/{database}"

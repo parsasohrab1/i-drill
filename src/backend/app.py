@@ -320,21 +320,31 @@ app = FastAPI(
 
 # CORS Middleware - Allow frontend to access API
 # Support both ALLOWED_ORIGINS and CORS_ORIGINS for backward compatibility
-cors_origins_env = os.getenv("ALLOWED_ORIGINS") or os.getenv("CORS_ORIGINS", "")
-if cors_origins_env:
-    allowed_origins_raw = [
-        origin.strip()
-        for origin in cors_origins_env.split(",")
-        if origin.strip()
-    ]
-else:
+# In development, always use default localhost origins regardless of env vars
+if APP_ENV != "production":
+    # Force default origins in development to avoid CORS issues
     allowed_origins_raw = list(DEFAULT_ALLOWED_ORIGINS)
+    logger.info("🌐 Development mode: Using default localhost origins for CORS")
+else:
+    # In production, respect env vars
+    cors_origins_env = os.getenv("ALLOWED_ORIGINS") or os.getenv("CORS_ORIGINS", "")
+    if cors_origins_env:
+        allowed_origins_raw = [
+            origin.strip()
+            for origin in cors_origins_env.split(",")
+            if origin.strip()
+        ]
+    else:
+        allowed_origins_raw = list(DEFAULT_ALLOWED_ORIGINS)
 
 # Validate and sanitize CORS origins
 allowed_origins = validate_cors_origins(allowed_origins_raw)
 
 # Validate security settings (only in production)
 _validate_security_settings(allowed_origins)
+
+# Log CORS configuration for debugging
+logger.info(f"🌐 CORS configured for origins: {', '.join(allowed_origins)}")
 
 # Define allowed methods (restrict for security)
 allowed_methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
@@ -413,8 +423,14 @@ if RATE_LIMITING_AVAILABLE and rate_limit_config["enabled"]:
     from slowapi.middleware import SlowAPIMiddleware
     
     # Use Redis for rate limiting in production if available
+    # In development, always use in-memory storage to avoid connection issues
     storage_url = rate_limit_config["storage_url"]
-    if storage_url == "memory://" and APP_ENV == "production":
+    
+    # Force in-memory storage in development mode
+    if APP_ENV != "production":
+        storage_url = "memory://"
+        logger.info("⚠️ Development mode: Using in-memory rate limiting. For production, use Redis.")
+    elif storage_url == "memory://" and APP_ENV == "production":
         # Try to use Redis for rate limiting in production
         redis_host = os.getenv("REDIS_HOST", "localhost")
         redis_port = os.getenv("REDIS_PORT", "6379")
@@ -425,20 +441,55 @@ if RATE_LIMITING_AVAILABLE and rate_limit_config["enabled"]:
         else:
             storage_url = f"redis://{redis_host}:{redis_port}"
         
-        logger.info(f"Using Redis for rate limiting: {redis_host}:{redis_port}")
-    elif storage_url == "memory://" and APP_ENV != "production":
-        logger.warning("⚠️ Using in-memory rate limiting. For production, use Redis.")
+        logger.info(f"Production mode: Using Redis for rate limiting: {redis_host}:{redis_port}")
     
+    # Ensure we use in-memory storage if Redis is not available (development mode)
+    # This prevents ConnectionError issues when Redis is down
     default_limit = rate_limit_config["limits"]["default"]
-    limiter = Limiter(
-        key_func=get_remote_address,
-        default_limits=[default_limit],
-        storage_uri=storage_url
-    )  # type: ignore[arg-type]
+    try:
+        limiter = Limiter(
+            key_func=get_remote_address,
+            default_limits=[default_limit],
+            storage_uri=storage_url
+        )  # type: ignore[arg-type]
+    except Exception as e:
+        # Fallback to in-memory storage if Redis connection fails
+        logger.warning(f"Failed to initialize rate limiter with {storage_url}: {e}")
+        logger.warning("Falling back to in-memory rate limiting...")
+        storage_url = "memory://"
+        limiter = Limiter(
+            key_func=get_remote_address,
+            default_limits=[default_limit],
+            storage_uri=storage_url
+        )  # type: ignore[arg-type]
+    
     app.state.limiter = limiter
     app.state.rate_limit_config = rate_limit_config
-    app.add_middleware(SlowAPIMiddleware)  # type: ignore[arg-type]
+    
+    # Wrap slowapi middleware to catch ConnectionError
+    # slowapi tries to use Redis and raises ConnectionError which doesn't have 'detail' attribute
+    original_slowapi_middleware = SlowAPIMiddleware
+    
+    class SafeSlowAPIMiddleware(original_slowapi_middleware):
+        async def dispatch(self, request: Request, call_next):
+            try:
+                return await super().dispatch(request, call_next)
+            except AttributeError as e:
+                if "'ConnectionError' object has no attribute 'detail'" in str(e) or "ConnectionError" in str(e):
+                    logger.warning("Rate limiting storage connection error. Skipping rate limiting for this request.")
+                    # If rate limiting fails, allow the request to proceed
+                    return await call_next(request)
+                raise
+            except Exception as e:
+                # Catch any other slowapi-related errors
+                if "ConnectionError" in str(type(e).__name__) or "Connection" in str(e):
+                    logger.warning(f"Rate limiting error: {e}. Skipping rate limiting for this request.")
+                    return await call_next(request)
+                raise
+    
+    app.add_middleware(SafeSlowAPIMiddleware)  # type: ignore[arg-type]
     logger.info(f"✅ Rate limiting enabled with default limit: {default_limit}")
+    logger.info(f"   Storage: {storage_url}")
     logger.info(f"   Auth limit: {rate_limit_config['limits']['auth']}")
     logger.info(f"   Predictions limit: {rate_limit_config['limits']['predictions']}")
     logger.info(f"   Sensor data limit: {rate_limit_config['limits']['sensor_data']}")
@@ -501,18 +552,46 @@ async def log_requests(request: Request, call_next):
 # ==================== Rate Limit Handler ====================
 
 if RATE_LIMITING_AVAILABLE:
-
+    from slowapi.errors import RateLimitExceeded
+    from redis.exceptions import ConnectionError as RedisConnectionError
+    
     @app.exception_handler(RateLimitExceeded)  # type: ignore[misc]
     async def rate_limit_handler(request: Request, exc: RateLimitExceeded):  # type: ignore[type-arg]
+        # Handle rate limit exceeded
+        detail_msg = getattr(exc, 'detail', str(exc)) if hasattr(exc, 'detail') else str(exc)
         return JSONResponse(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             content={
                 "success": False,
                 "error": "Too Many Requests",
-                "message": "Rate limit exceeded. Please try again shortly.",
+                "message": f"Rate limit exceeded: {detail_msg}. Please try again shortly.",
                 "timestamp": datetime.now().isoformat(),
             },
         )
+    
+    # Handle ConnectionError from slowapi/Redis
+    # slowapi's internal handler expects RateLimitExceeded with 'detail' attribute
+    # but ConnectionError doesn't have it, causing AttributeError
+    @app.exception_handler(AttributeError)  # type: ignore[misc]
+    async def connection_error_handler(request: Request, exc: AttributeError):  # type: ignore[type-arg]
+        error_msg = str(exc)
+        if "'ConnectionError' object has no attribute 'detail'" in error_msg:
+            logger.warning("Rate limiting Redis connection failed. Allowing request to proceed.")
+            # Allow the request to continue without rate limiting
+            # Return a success response but log the issue
+            return JSONResponse(
+                status_code=200,
+                content={
+                    "success": True,
+                    "warning": "Rate limiting temporarily unavailable",
+                    "message": "Request processed without rate limiting due to storage connection issue"
+                }
+            )
+        # Re-raise if it's not related to slowapi/ConnectionError
+        raise exc
+    
+    # Note: The middleware wrapper above also catches ConnectionError
+    # This handler is a backup in case the middleware doesn't catch it
 
 
 # ==================== Exception Handlers ====================

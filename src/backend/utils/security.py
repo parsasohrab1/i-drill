@@ -162,6 +162,7 @@ def get_rate_limit_config() -> dict:
     Returns:
         Dictionary with rate limit settings
     """
+    app_env = os.getenv("APP_ENV", "development").lower()
     default_limit = os.getenv("RATE_LIMIT_DEFAULT", "100/minute")
     enable_rate_limit = os.getenv("ENABLE_RATE_LIMIT", "true").lower() == "true"
     
@@ -173,10 +174,16 @@ def get_rate_limit_config() -> dict:
         "sensor_data": os.getenv("RATE_LIMIT_SENSOR_DATA", "200/minute"),  # High volume
     }
     
+    # In development, always use memory storage to avoid Redis connection issues
+    storage_url = os.getenv("RATE_LIMIT_STORAGE_URL", "memory://")
+    if app_env != "production":
+        # Force memory storage in development, even if env var is set
+        storage_url = "memory://"
+    
     return {
         "enabled": enable_rate_limit,
         "limits": limits,
-        "storage_url": os.getenv("RATE_LIMIT_STORAGE_URL", "memory://"),  # Use Redis in production
+        "storage_url": storage_url,
     }
 
 

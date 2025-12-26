@@ -228,27 +228,9 @@ Write-Host "──────────────────────�
 
 Show-Progress "Starting Backend on port $backendPort..."
 
-$backendScript = @"
-`$Host.UI.RawUI.WindowTitle = 'i-Drill Backend Server (Port $backendPort)'
-Write-Host ''
-Write-Host '╔════════════════════════════════════════════════════════════╗' -ForegroundColor Green
-Write-Host '║                                                            ║' -ForegroundColor Green
-Write-Host '║     🔧 i-Drill Backend Server                              ║' -ForegroundColor Green
-Write-Host '║                                                            ║' -ForegroundColor Green
-Write-Host '║     Port: $backendPort                                         ║' -ForegroundColor Green
-Write-Host '║     API Docs: http://localhost:$backendPort/docs              ║' -ForegroundColor Green
-Write-Host '║     Health: http://localhost:$backendPort/health              ║' -ForegroundColor Green
-Write-Host '║                                                            ║' -ForegroundColor Green
-Write-Host '╚════════════════════════════════════════════════════════════╝' -ForegroundColor Green
-Write-Host ''
-Set-Location '$backendPath'
-python start_server.py
-Write-Host ''
-Write-Host 'Backend server stopped. Press any key to close...' -ForegroundColor Yellow
-`$null = `$Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
-"@
+$backendCommand = "cd '$backendPath'; `$Host.UI.RawUI.WindowTitle = 'i-Drill Backend Server (Port $backendPort)'; Write-Host ''; Write-Host '╔════════════════════════════════════════════════════════════╗' -ForegroundColor Green; Write-Host '║                                                            ║' -ForegroundColor Green; Write-Host '║     🔧 i-Drill Backend Server                              ║' -ForegroundColor Green; Write-Host '║                                                            ║' -ForegroundColor Green; Write-Host '║     Port: $backendPort                                         ║' -ForegroundColor Green; Write-Host '║     API Docs: http://localhost:$backendPort/docs              ║' -ForegroundColor Green; Write-Host '║     Health: http://localhost:$backendPort/health              ║' -ForegroundColor Green; Write-Host '║                                                            ║' -ForegroundColor Green; Write-Host '╚════════════════════════════════════════════════════════════╝' -ForegroundColor Green; Write-Host ''; python start_server.py; Write-Host ''; Write-Host 'Backend server stopped. Press any key to close...' -ForegroundColor Yellow; `$null = `$Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')"
 
-$backendProcess = Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", $backendScript -WindowStyle Normal -PassThru
+$backendProcess = Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", $backendCommand -WindowStyle Normal -PassThru
 Start-Sleep -Seconds 5
 
 Show-Success "Backend server starting in new window"
@@ -286,27 +268,9 @@ Write-Host "──────────────────────�
 
 Show-Progress "Starting Frontend on port $frontendPort..."
 
-$frontendScript = @"
-`$Host.UI.RawUI.WindowTitle = 'i-Drill Frontend Dashboard (Port $frontendPort)'
-Write-Host ''
-Write-Host '╔════════════════════════════════════════════════════════════╗' -ForegroundColor Cyan
-Write-Host '║                                                            ║' -ForegroundColor Cyan
-Write-Host '║     🎨 i-Drill Frontend Dashboard                          ║' -ForegroundColor Cyan
-Write-Host '║                                                            ║' -ForegroundColor Cyan
-Write-Host '║     Port: $frontendPort                                         ║' -ForegroundColor Cyan
-Write-Host '║     URL: http://localhost:$frontendPort/                      ║' -ForegroundColor Cyan
-Write-Host '║     Mode: Live (Mock Data)                                  ║' -ForegroundColor Cyan
-Write-Host '║                                                            ║' -ForegroundColor Cyan
-Write-Host '╚════════════════════════════════════════════════════════════╝' -ForegroundColor Cyan
-Write-Host ''
-Set-Location '$frontendPath'
-npm run dev
-Write-Host ''
-Write-Host 'Frontend server stopped. Press any key to close...' -ForegroundColor Yellow
-`$null = `$Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
-"@
+$frontendCommand = "cd '$frontendPath'; `$Host.UI.RawUI.WindowTitle = 'i-Drill Frontend Dashboard (Port $frontendPort)'; Write-Host ''; Write-Host '╔════════════════════════════════════════════════════════════╗' -ForegroundColor Cyan; Write-Host '║                                                            ║' -ForegroundColor Cyan; Write-Host '║     🎨 i-Drill Frontend Dashboard                          ║' -ForegroundColor Cyan; Write-Host '║                                                            ║' -ForegroundColor Cyan; Write-Host '║     Port: $frontendPort                                         ║' -ForegroundColor Cyan; Write-Host '║     URL: http://localhost:$frontendPort/                      ║' -ForegroundColor Cyan; Write-Host '║     Mode: Live (Mock Data)                                  ║' -ForegroundColor Cyan; Write-Host '║                                                            ║' -ForegroundColor Cyan; Write-Host '╚════════════════════════════════════════════════════════════╝' -ForegroundColor Cyan; Write-Host ''; npm run dev; Write-Host ''; Write-Host 'Frontend server stopped. Press any key to close...' -ForegroundColor Yellow; `$null = `$Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')"
 
-$frontendProcess = Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", $frontendScript -WindowStyle Normal -PassThru
+$frontendProcess = Start-Process powershell.exe -ArgumentList "-NoExit", "-Command", $frontendCommand -WindowStyle Normal -PassThru
 Start-Sleep -Seconds 5
 
 Show-Success "Frontend dashboard starting in new window"
