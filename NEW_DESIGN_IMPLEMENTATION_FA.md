@@ -456,5 +456,5 @@ function MyPage() {
 **نویسنده:** AI Assistant  
 **تاریخ:** 2025-11-03  
 **ورژن:** 1.0.0  
-**الگو:** TURBIN Generator Dashboard
+**الگو:** i-Drill Intelligent Drilling Automation Dashboard
 
