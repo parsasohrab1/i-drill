@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { sensorDataApi } from '@/services/api'
-import { TrendingUp, Zap, Gauge, Droplets, Settings, AlertCircle, CheckCircle2, ArrowUp, ArrowDown, Target, Play, Bot, User } from 'lucide-react'
+import { TrendingUp, Zap, Gauge, Droplets, Settings, AlertCircle, CheckCircle2, ArrowUp, ArrowDown, Target, Play, Bot, User, Sparkles } from 'lucide-react'
 import { useChangeManager } from '@/components/ChangeManagement/ChangeManager'
 
 interface OptimizationRecommendation {
@@ -18,7 +18,10 @@ interface OptimizationRecommendation {
 export default function RTOTab() {
   const rigId = 'RIG_01'
   const [autoExecutionEnabled, setAutoExecutionEnabled] = useState(false)
-  const { createChange, changes, autoExecutionEnabled: changeManagerAutoEnabled, setAutoExecutionEnabled: setChangeManagerAutoEnabled } = useChangeManager(rigId)
+  const [aiDrivenMode, setAiDrivenMode] = useState(false)
+  const { createChange, changes, setAutoExecutionEnabled: setChangeManagerAutoEnabled } = useChangeManager(rigId)
+  const lastAppliedRecommendations = useRef<Set<string>>(new Set())
+  const aiDrivenIntervalRef = useRef<NodeJS.Timeout | null>(null)
 
   // Mock data for demonstration when backend is not available
   const mockRealtimeData = {
@@ -81,12 +84,10 @@ export default function RTOTab() {
     })
   }
 
-
   // Calculate optimization recommendations based on current data
   const recommendations = useMemo<OptimizationRecommendation[]>(() => {
     if (!effectiveRealtimeData || !effectiveAnalyticsData) return []
 
-    const currentROP = effectiveRealtimeData.rop || effectiveAnalyticsData.average_rop || 0
     const currentWOB = effectiveRealtimeData.wob || 0
     const currentRPM = effectiveRealtimeData.rpm || 0
     const currentTorque = effectiveRealtimeData.torque || 0
@@ -198,7 +199,6 @@ export default function RTOTab() {
 
   // Calculate potential improvements
   const potentialImprovements = useMemo(() => {
-    const currentROP = effectiveRealtimeData.rop || effectiveAnalyticsData.average_rop || 0
     const ropImprovement = recommendations
       .filter(r => r.impact.includes('ROP'))
       .reduce((sum, r) => {
@@ -226,6 +226,77 @@ export default function RTOTab() {
     }
   }, [recommendations, effectiveAnalyticsData, effectiveRealtimeData])
 
+  // AI Driven Mode: Automatically apply optimizations
+  useEffect(() => {
+    if (aiDrivenMode && recommendations.length > 0) {
+      // Clear any existing interval
+      if (aiDrivenIntervalRef.current) {
+        clearInterval(aiDrivenIntervalRef.current)
+      }
+
+      // Apply recommendations automatically
+      const applyOptimizations = () => {
+        recommendations.forEach((rec) => {
+          // Create a unique key for this recommendation
+          const recKey = `${rec.parameter}-${rec.recommendedValue.toFixed(2)}`
+          
+          // Skip if already applied recently (within last 30 seconds)
+          if (lastAppliedRecommendations.current.has(recKey)) {
+            return
+          }
+
+          // Only auto-apply high and medium priority recommendations
+          // Low priority recommendations require manual review
+          if (rec.priority === 'high' || rec.priority === 'medium') {
+            // Check if there's already a pending change for this parameter
+            const existingChange = changes.find(
+              (c) => c.parameter === rec.parameter && c.status === 'pending'
+            )
+
+            if (!existingChange) {
+              // Create and auto-apply the change
+              createChange({
+                type: 'optimization',
+                component: 'Drilling Parameters',
+                parameter: rec.parameter,
+                currentValue: rec.currentValue,
+                newValue: rec.recommendedValue,
+                unit: rec.unit,
+                reason: `AI Driven Mode: ${rec.reason}`,
+                priority: rec.priority === 'high' ? 'high' : 'medium',
+                autoExecute: true,
+              })
+
+              // Mark as applied
+              lastAppliedRecommendations.current.add(recKey)
+              
+              // Remove from applied list after 30 seconds to allow re-application if needed
+              setTimeout(() => {
+                lastAppliedRecommendations.current.delete(recKey)
+              }, 30000)
+            }
+          }
+        })
+      }
+
+      // Apply immediately, then every 15 seconds
+      applyOptimizations()
+      aiDrivenIntervalRef.current = setInterval(applyOptimizations, 15000)
+    } else {
+      // Clear interval when AI Driven Mode is disabled
+      if (aiDrivenIntervalRef.current) {
+        clearInterval(aiDrivenIntervalRef.current)
+        aiDrivenIntervalRef.current = null
+      }
+    }
+
+    return () => {
+      if (aiDrivenIntervalRef.current) {
+        clearInterval(aiDrivenIntervalRef.current)
+      }
+    }
+  }, [aiDrivenMode, recommendations, createChange, changes])
+
   // Show loading only if we truly don't have any data (not even mock)
   if (isLoading && !effectiveRealtimeData && !effectiveAnalyticsData) {
     return (
@@ -237,6 +308,64 @@ export default function RTOTab() {
 
   return (
     <div className="space-y-6 text-slate-900 dark:text-slate-100">
+
+      {/* AI Driven Mode Control */}
+      <div className="rounded-2xl bg-gradient-to-r from-purple-500/10 to-cyan-500/10 border-2 border-purple-500/50 dark:border-purple-400/50 p-6 shadow-lg">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`p-3 rounded-xl ${aiDrivenMode ? 'bg-gradient-to-br from-purple-500 to-cyan-500 animate-pulse' : 'bg-slate-200 dark:bg-slate-700'}`}>
+              {aiDrivenMode ? <Sparkles className="w-6 h-6 text-white" /> : <Bot className="w-6 h-6 text-slate-600 dark:text-slate-300" />}
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                AI Driven Mode
+                {aiDrivenMode && (
+                  <span className="px-2 py-1 bg-green-500 text-white text-xs rounded-full animate-pulse">
+                    Active
+                  </span>
+                )}
+              </h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {aiDrivenMode
+                  ? 'سیستم به صورت خودکار تغییرات بهینه‌سازی را در راستای بهبود وضعیت دکل حفاری اجرا می‌کند'
+                  : 'در صورت روشن بودن، سیستم به صورت خودکار تغییرات را در راستای بهینه‌سازی وضعیت دکل حفاری اجرا می‌کند'}
+              </p>
+            </div>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={aiDrivenMode}
+              onChange={(e) => {
+                const enabled = e.target.checked
+                setAiDrivenMode(enabled)
+                // Also enable auto-execution when AI Driven Mode is enabled
+                if (enabled) {
+                  setAutoExecutionEnabled(true)
+                  setChangeManagerAutoEnabled(true)
+                }
+              }}
+              className="sr-only peer"
+            />
+            <div className="w-14 h-7 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 dark:peer-focus:ring-purple-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-slate-600 peer-checked:bg-gradient-to-r peer-checked:from-purple-500 peer-checked:to-cyan-500"></div>
+          </label>
+        </div>
+        {aiDrivenMode && (
+          <div className="mt-4 p-3 bg-white/50 dark:bg-slate-800/50 rounded-lg border border-purple-200 dark:border-purple-800">
+            <div className="text-sm text-slate-700 dark:text-slate-300">
+              <div className="flex items-center gap-2 mb-2">
+                <CheckCircle2 className="w-4 h-4 text-green-500" />
+                <span className="font-semibold">وضعیت فعال:</span>
+              </div>
+              <ul className="list-disc list-inside space-y-1 text-xs text-slate-600 dark:text-slate-400 ml-6">
+                <li>بهینه‌سازی‌های با اولویت بالا و متوسط به صورت خودکار اعمال می‌شوند</li>
+                <li>بررسی هر 15 ثانیه برای تغییرات جدید</li>
+                <li>تغییرات با اولویت پایین نیاز به بررسی دستی دارند</li>
+              </ul>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Auto-Execution Control */}
       <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-6 shadow-sm">
@@ -262,11 +391,17 @@ export default function RTOTab() {
                 setAutoExecutionEnabled(e.target.checked)
                 setChangeManagerAutoEnabled(e.target.checked)
               }}
+              disabled={aiDrivenMode}
               className="sr-only peer"
             />
-            <div className="w-14 h-7 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-cyan-300 dark:peer-focus:ring-cyan-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-slate-600 peer-checked:bg-cyan-500"></div>
+            <div className={`w-14 h-7 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-cyan-300 dark:peer-focus:ring-cyan-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all dark:border-slate-600 peer-checked:bg-cyan-500 ${aiDrivenMode ? 'opacity-50 cursor-not-allowed' : ''}`}></div>
           </label>
         </div>
+        {aiDrivenMode && (
+          <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 italic">
+            Auto-Execution is automatically enabled when AI Driven Mode is active
+          </div>
+        )}
       </div>
 
       {/* Optimization Score Card */}
