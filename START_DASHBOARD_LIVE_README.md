@@ -163,7 +163,7 @@ pip install -r requirements_backend.txt
 
 ## 🎨 ویژگی‌های داشبورد
 
-- ✅ **TURBIN-style design** - Sidebar راست سبز
+- ✅ **i-Drill design** - Sidebar راست سبز برای اتوماسیون حفاری
 - ✅ **Multi-level menu** - منوی چند سطحی
 - ✅ **Real-time updates** - آپدیت هر 1 ثانیه
 - ✅ **Interactive charts** - نمودارهای تعاملی

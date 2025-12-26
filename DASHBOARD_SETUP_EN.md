@@ -111,7 +111,7 @@ python start_server.py
 
 ---
 
-## 🎨 Dashboard Design (TURBIN Style)
+## 🎨 Dashboard Design (i-Drill Intelligent Drilling Automation)
 
 ### Design Features:
 - ✅ **Right Sidebar** with green gradient (`#8BC34A` to `#689F38`)

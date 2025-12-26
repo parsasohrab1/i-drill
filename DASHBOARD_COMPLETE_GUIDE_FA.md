@@ -25,7 +25,7 @@ C:\Users\asus\Documents\companies\ithub\AI\products\clones\i drill\src\backend
 
 ---
 
-## 🎨 طراحی داشبورد (TURBIN Style)
+## 🎨 طراحی داشبورد (i-Drill - اتوماسیون هوشمند حفاری)
 
 ### ویژگی‌های طراحی:
 - ✅ **Sidebar راست** با گرادیان سبز (`#8BC34A` به `#689F38`)
@@ -271,7 +271,7 @@ frontend/
 │   ├── App.tsx                    # Routes اصلی
 │   ├── components/
 │   │   ├── Layout/
-│   │   │   └── NewLayout.tsx     # Sidebar راست TURBIN style
+│   │   │   └── NewLayout.tsx     # Sidebar راست i-Drill style
 │   │   └── Gauges/
 │   │       ├── CircularGauge.tsx  # Gauge دایره‌ای
 │   │       └── LinearGauge.tsx    # Gauge خطی
@@ -300,7 +300,7 @@ src/backend/
 
 ---
 
-## 🎨 رنگ‌بندی TURBIN Style
+## 🎨 رنگ‌بندی i-Drill Style
 
 ### Sidebar:
 - **Background:** `linear-gradient(to bottom, #8BC34A, #689F38)`
@@ -358,7 +358,7 @@ src/backend/
 **آخرین به‌روزرسانی:** 2025-01-XX  
 **نسخه:** 2.0.0  
 **تغییرات:**
-- ✅ پیاده‌سازی TURBIN-style dashboard
+- ✅ پیاده‌سازی i-Drill dashboard برای اتوماسیون هوشمند حفاری
 - ✅ Sidebar راست با منوی چند سطحی
 - ✅ اضافه شدن تمام route های صفحات
 - ✅ بهبود UI/UX

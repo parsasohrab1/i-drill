@@ -5,7 +5,7 @@
 
 ## 📋 خلاصه
 
-3 صفحه جدید بر اساس طراحی TURBIN برای داشبورد i-Drill پیاده‌سازی شدند:
+3 صفحه جدید برای داشبورد i-Drill (اتوماسیون هوشمند حفاری) پیاده‌سازی شدند:
 1. **SENSOR Page** - نمایش noise signal و histogram
 2. **Control Page** - دکمه‌های RUN و تنظیمات threshold
 3. **RPM Page** - gauge های RPM, torque, pressure

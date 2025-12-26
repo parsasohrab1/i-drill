@@ -339,7 +339,7 @@ Write-Host ""
 
 Write-Host "🎨 Dashboard Features:" -ForegroundColor Magenta
 Write-Host "─────────────────────────────────────────────────────────────" -ForegroundColor Gray
-Write-Host "   ✅ TURBIN-style design with green right sidebar" -ForegroundColor Green
+Write-Host "   ✅ i-Drill design with green right sidebar" -ForegroundColor Green
 Write-Host "   ✅ Multi-level nested menu" -ForegroundColor Green
 Write-Host "   ✅ Real-time gauge updates (every 1 second)" -ForegroundColor Green
 Write-Host "   ✅ Interactive charts and visualizations" -ForegroundColor Green

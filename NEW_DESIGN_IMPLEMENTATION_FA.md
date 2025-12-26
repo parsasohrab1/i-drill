@@ -1,14 +1,14 @@
 # 🎨 پیاده‌سازی طراحی جدید داشبورد i-Drill
 
 **تاریخ:** 2025-11-03  
-**الگو:** TURBIN Generator Dashboard  
+**الگو:** i-Drill Intelligent Drilling Automation Dashboard  
 **وضعیت:** ✅ **طراحی پایه تکمیل شد**
 
 ---
 
 ## 📊 خلاصه اجرایی
 
-طراحی جدید داشبورد بر اساس نمونه تصاویر TURBIN Generator ایجاد شد با ویژگی‌های:
+طراحی جدید داشبورد برای سیستم اتوماسیون هوشمند حفاری i-Drill ایجاد شد با ویژگی‌های:
 
 ✅ **Sidebar در سمت راست** با رنگ سبز  
 ✅ **Layout مشابه نمونه** با پس‌زمینه مشکی  
@@ -28,7 +28,7 @@
 **ویژگی‌ها:**
 ```typescript
 ✅ Sidebar در سمت راست
-✅ رنگ‌بندی سبز (gradient) مشابه TURBIN
+✅ رنگ‌بندی سبز (gradient) برای اتوماسیون حفاری
 ✅ منوی چند سطحی با submenu
 ✅ 12 آیتم منو:
    - display (با submenu)
@@ -263,7 +263,7 @@ frontend/src/
 ├── components/
 │   ├── Layout/
 │   │   ├── Layout.tsx              (قدیمی)
-│   │   ├── NewLayout.tsx           ✨ جدید - TURBIN style
+│   │   ├── NewLayout.tsx           ✨ جدید - i-Drill style
 │   │   ├── Header.tsx
 │   │   └── Sidebar.tsx
 │   │
@@ -332,7 +332,7 @@ frontend/src/
 
 ## 🎯 تفاوت‌ها با طراحی قبلی
 
-| ویژگی | طراحی قدیم | طراحی جدید TURBIN |
+| ویژگی | طراحی قدیم | طراحی جدید i-Drill |
 |-------|------------|-------------------|
 | Sidebar | چپ | راست ✨ |
 | رنگ Sidebar | آبی-خاکستری | سبز gradient ✨ |
@@ -418,7 +418,7 @@ function MyPage() {
 ### Layout:
 - [x] NewLayout component با sidebar راست
 - [x] منوی چند سطحی
-- [x] رنگ‌بندی TURBIN
+- [x] رنگ‌بندی i-Drill
 - [x] Active state handling
 - [x] Responsive sidebar
 
@@ -440,7 +440,7 @@ function MyPage() {
 
 ## 🎉 نتیجه‌گیری
 
-**طراحی جدید TURBIN-style برای i-Drill با موفقیت پیاده‌سازی شد!**
+**طراحی جدید i-Drill برای اتوماسیون هوشمند حفاری با موفقیت پیاده‌سازی شد!**
 
 ### آماده برای:
 ✅ نمایش داده‌های real-time  

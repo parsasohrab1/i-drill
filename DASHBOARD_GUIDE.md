@@ -25,7 +25,7 @@ http://localhost:3000/display/gauge
 **ویژگی‌ها:**
 - 🎯 Circular Gauges برای WOB, RPM, Torque
 - 📏 Linear Gauges برای Pressure و Flow Rate
-- 🎨 طراحی TURBIN با رنگ‌های آبی و سبز
+- 🎨 طراحی i-Drill با رنگ‌های سبز برای اتوماسیون حفاری
 - 📊 نمایش real-time مقادیر
 
 **ظاهر:**
@@ -132,7 +132,7 @@ http://localhost:3000/display/control
 
 ## 🎨 طراحی کلی داشبورد
 
-### رنگ‌بندی (TURBIN Style):
+### رنگ‌بندی (i-Drill Style):
 - **Background**: Gray-900 (#111827) - تیره
 - **Cards**: Gray-800 (#1F2937)
 - **Primary**: Cyan-400/500 (#06B6D4) - آبی روشن
@@ -143,7 +143,7 @@ http://localhost:3000/display/control
 
 ### Sidebar راست (سبز):
 - رنگ: Gradient از #8BC34A به #689F38
-- Logo: "TURBIN Generator"
+- Logo: "i-Drill - Intelligent Drilling Automation"
 - منوهای تو در تو
 - Active state: Border سفید در سمت راست
 - Hover effect: تیره‌تر شدن

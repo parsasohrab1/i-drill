@@ -19,7 +19,7 @@ i-Drill is a comprehensive intelligent drilling automation platform that combine
 - 🔧 **Predictive Maintenance** - LSTM/Transformer models for equipment RUL prediction
 - 📊 **Advanced Analytics** - Comprehensive data analysis and visualization
 - 🌊 **Stream Processing** - Kafka-based real-time data ingestion (1,800+ events/sec)
-- 📱 **Modern Dashboard** - React + TypeScript responsive UI with TURBIN design
+- 📱 **Modern Dashboard** - React + TypeScript responsive UI for intelligent drilling automation
 - 🔐 **Security** - JWT authentication with role-based access control (RBAC)
 - 🚀 **MLOps Ready** - MLflow integration for model lifecycle management
 - 🐳 **Docker Support** - Containerized deployment with Docker Compose
