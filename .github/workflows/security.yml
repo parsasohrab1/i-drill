@@ -48,7 +48,7 @@ jobs:
             || true
       
       - name: Upload Bandit results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bandit-report
@@ -104,7 +104,7 @@ jobs:
             || true
       
       - name: Upload pip-audit results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pip-audit-${{ matrix.requirements_file }}
@@ -152,7 +152,7 @@ jobs:
             || true
       
       - name: Upload Safety results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: safety-report
@@ -188,7 +188,7 @@ jobs:
           extra_args: --json --no-update
       
       - name: Upload TruffleHog results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trufflehog-results
@@ -217,7 +217,7 @@ jobs:
           output-file: hadolint-report.json
       
       - name: Upload Hadolint results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: hadolint-report
@@ -255,7 +255,7 @@ jobs:
           wait-for-processing: true
       
       - name: Upload Trivy FS results as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trivy-fs-results
@@ -304,7 +304,7 @@ jobs:
           wait-for-processing: true
       
       - name: Upload Trivy Image results as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trivy-image-results

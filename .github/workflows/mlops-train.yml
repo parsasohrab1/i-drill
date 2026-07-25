@@ -143,7 +143,7 @@ jobs:
       
       - name: Upload model artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trained-model-${{ github.event.inputs.model_type || 'ppo' }}
           path: |
