@@ -31,7 +31,6 @@ from database import init_database, check_database_health, db_manager
 from api.routes import (
     health,
     sensor_data,
-    predictions,
     maintenance,
     producer,
     config as config_routes,
@@ -42,6 +41,21 @@ from api.routes import (
     control,
     integration,
 )
+
+try:
+    from api.routes import predictions
+except Exception as e:
+    logging.getLogger(__name__).warning(f"Predictions routes unavailable: {e}")
+    predictions = None
+
+try:
+    # Prefer full reporting module; fall back to lightweight local mock routes
+    from api.routes.reporting import router as reporting_router
+except Exception:
+    from api.routes.reporting_local import router as reporting_router
+    logging.getLogger(__name__).warning(
+        "Full reporting module unavailable — using local reporting routes"
+    )
 
 # Import services
 from services.data_bridge import DataBridge
@@ -618,11 +632,12 @@ app.include_router(
     tags=["Sensor Data"]
 )
 
-app.include_router(
-    predictions.router,
-    prefix="/api/v1",
-    tags=["Predictions"]
-)
+if predictions is not None:
+    app.include_router(
+        predictions.router,
+        prefix="/api/v1",
+        tags=["Predictions"]
+    )
 
 app.include_router(
     maintenance.router,
@@ -676,6 +691,12 @@ app.include_router(
     integration.router,
     prefix="/api/v1",
     tags=["Integration"]
+)
+
+app.include_router(
+    reporting_router,
+    prefix="/api/v1",
+    tags=["Reporting"]
 )
 
 

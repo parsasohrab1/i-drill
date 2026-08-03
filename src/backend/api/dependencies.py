@@ -111,23 +111,9 @@ async def authenticate_websocket(websocket: WebSocket) -> Optional[UserDB]:
         token = await get_token_from_websocket(websocket)
         
         if not token:
-            # In development mode, allow anonymous connections
+            # In development mode, allow anonymous connections without hitting the DB
             if APP_ENV != "production":
                 logger.info("WebSocket connection without token (development mode - allowing anonymous)")
-                # Try to get or create a default anonymous user for development
-                try:
-                    # Try to get default admin user
-                    user = auth_service.get_user_by_username("admin")
-                    if user:
-                        logger.info(f"Using default admin user for WebSocket: {user.username}")
-                        return user
-                except Exception as e:
-                    logger.warning(f"Could not get default user: {e}")
-                
-                # If no user found, return None and let the WebSocket handler deal with it
-                # The WebSocket endpoint should handle anonymous connections in development
-                logger.info("No default user found - WebSocket will work without authentication in development")
-                # Return None - the WebSocket handler should allow this in development
                 return None
             
             # In production, require authentication

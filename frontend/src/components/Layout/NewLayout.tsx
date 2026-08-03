@@ -70,7 +70,7 @@ const menuSections: MenuSection[] = [
           { name: 'REAL_TIME_M', path: '/realtime', icon: Activity, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
         ],
       },
-      { name: 'check list', path: '/checklist', icon: Target, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'Checklist', path: '/checklist', icon: Target, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
       { name: 'Alarm Systems', path: '/alarms', icon: BellRing, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
       { name: 'Control', path: '/display/control', icon: Settings, roles: ['operator', 'engineer', 'maintenance'] },
       { name: 'Graph_Analysis', path: '/graph-analysis', icon: BarChart3, roles: ['engineer', 'maintenance'] },
@@ -275,33 +275,39 @@ export default function NewLayout({ children }: LayoutProps) {
                     const isActive = isMenuActive(item)
                     const isExpanded = expandedMenus.has(item.path)
                     const hasSubmenu = item.submenu && item.submenu.length > 0
+                    const itemClassName = `flex items-center justify-between rounded-lg px-3 py-2 text-sm text-white cursor-pointer transition-all ${
+                      isActive
+                        ? 'bg-[#558B2F] border-r-4 border-white'
+                        : 'hover:bg-[#689F38]'
+                    }`
 
                     return (
-                      <div key={item.path}>
-                        <div
-                          onClick={() => {
-                            if (hasSubmenu) {
-                              toggleMenu(item.path)
-                            } else {
-                              setMobileMenuOpen(false)
-                            }
-                          }}
-                          className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm text-white cursor-pointer transition-all ${
-                            isActive
-                              ? 'bg-[#558B2F] border-r-4 border-white'
-                              : 'hover:bg-[#689F38]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            {Icon && <Icon className="w-4 h-4" />}
-                            <span className="font-medium">{item.name}</span>
-                          </div>
-                          {hasSubmenu && (
+                      <div key={`${item.path}-${item.name}`}>
+                        {hasSubmenu ? (
+                          <div
+                            onClick={() => toggleMenu(item.path)}
+                            className={itemClassName}
+                          >
+                            <div className="flex items-center gap-3">
+                              {Icon && <Icon className="w-4 h-4" />}
+                              <span className="font-medium">{item.name}</span>
+                            </div>
                             <ChevronDown
                               className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
                             />
-                          )}
-                        </div>
+                          </div>
+                        ) : (
+                          <Link
+                            to={item.path}
+                            onClick={() => setMobileMenuOpen(false)}
+                            className={itemClassName}
+                          >
+                            <div className="flex items-center gap-3">
+                              {Icon && <Icon className="w-4 h-4" />}
+                              <span className="font-medium">{item.name}</span>
+                            </div>
+                          </Link>
+                        )}
 
                         {/* Submenu */}
                         {hasSubmenu && isExpanded && (

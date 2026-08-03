@@ -40,7 +40,7 @@ services:
       - APP_ENV=${APP_ENV:-development}
       # SECRET_KEY must be set in .env file (no default for security)
       - SECRET_KEY=${SECRET_KEY}
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5175}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:5173}
       - RATE_LIMIT_DEFAULT=200/minute
       - REDIS_HOST=redis
       - REDIS_PORT=6379
@@ -212,8 +212,6 @@ services:
 
 volumes:
   postgres_data:
-    driver: local
-  influxdb_data:
     driver: local
   redis_data:
     driver: local

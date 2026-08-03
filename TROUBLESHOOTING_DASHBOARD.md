@@ -136,7 +136,7 @@ could not connect to server
 ### مشکل 5: "Python: command not found"
 
 **راه‌حل:**
-- Python 3.10+ را نصب کنید: https://www.python.org/
+- Python 3.12+ را نصب کنید: https://www.python.org/
 - مطمئن شوید Python در PATH است
 
 ---

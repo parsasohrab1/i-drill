@@ -35,22 +35,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
   const navigate = useNavigate()
 
-  // Load user from localStorage on mount and verify authentication
+  // Restore session only when we previously had a logged-in user.
+  // Anonymous local dashboard use should not hit /auth/refresh.
   useEffect(() => {
     const storedUser = localStorage.getItem(USER_KEY)
 
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser))
-        // Verify token is still valid (token is in httpOnly cookie)
-        verifyToken()
-      } catch (error) {
-        console.error('Error loading auth state:', error)
-        clearAuth()
-      }
-    } else {
-      // Check if user is authenticated via cookie
-      verifyToken()
+    if (!storedUser) {
+      setIsLoading(false)
+      return
+    }
+
+    try {
+      setUser(JSON.parse(storedUser))
+      void verifyToken()
+    } catch (error) {
+      console.error('Error loading auth state:', error)
+      clearAuth()
     }
   }, [])
 
@@ -60,16 +60,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.data) {
         setUser(response.data)
         localStorage.setItem(USER_KEY, JSON.stringify(response.data))
-        setIsLoading(false)
       }
-    } catch (error: any) {
-      console.error('Token verification failed:', error)
-      // Try to refresh token (refresh token is in httpOnly cookie)
+      setIsLoading(false)
+    } catch {
+      // Session cookie missing/expired — try one quiet refresh, then guest mode
       try {
         await refreshAccessToken()
+        const response = await authApi.me()
+        if (response.data) {
+          setUser(response.data)
+          localStorage.setItem(USER_KEY, JSON.stringify(response.data))
+        }
       } catch {
         clearAuth()
+        return
       }
+      setIsLoading(false)
     }
   }
 
@@ -131,33 +137,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const refreshAccessToken = async () => {
-    try {
-      const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8001/api/v1'
-      const response = await fetch(`${apiBaseUrl}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include', // Important: include cookies (refresh token is in cookie)
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      })
+    const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8001/api/v1'
+    const response = await fetch(`${apiBaseUrl}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include', // Important: include cookies (refresh token is in cookie)
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    })
 
-      if (!response.ok) {
-        throw new Error('Token refresh failed')
-      }
-
-      const data = await response.json()
-      
-      // Tokens are now in httpOnly cookies, no need to store in localStorage
-      // Keep token state for backward compatibility (though not used)
-      setToken(data.access_token || null)
-      setRefreshToken(data.refresh_token || null)
-
-      return data.access_token
-    } catch (error) {
-      console.error('Token refresh error:', error)
+    if (!response.ok) {
+      // Expected when logged out / no refresh cookie — keep console clean
       clearAuth()
-      throw error
+      throw new Error('Token refresh failed')
     }
+
+    const data = await response.json()
+
+    // Tokens are now in httpOnly cookies, no need to store in localStorage
+    // Keep token state for backward compatibility (though not used)
+    setToken(data.access_token || null)
+    setRefreshToken(data.refresh_token || null)
+
+    return data.access_token
   }
 
   const clearAuth = () => {
@@ -196,4 +198,3 @@ export function useAuth() {
   }
   return context
 }
-

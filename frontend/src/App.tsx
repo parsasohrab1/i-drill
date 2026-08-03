@@ -16,6 +16,8 @@ import HistoricalData from './pages/HistoricalData/HistoricalData'
 import Predictions from './pages/Predictions/Predictions'
 import Maintenance from './pages/Maintenance/Maintenance'
 import Reporting from './pages/Reporting/Reporting'
+import Checklist from './pages/Checklist/Checklist'
+import AlarmSystems from './pages/Alarms/AlarmSystems'
 import Login from './pages/Login/Login'
 
 function App() {
@@ -48,6 +50,8 @@ function App() {
                       <Route path="/historical" element={<HistoricalData />} />
                       <Route path="/predictions" element={<Predictions />} />
                       <Route path="/maintenance" element={<Maintenance />} />
+                      <Route path="/checklist" element={<Checklist />} />
+                      <Route path="/alarms" element={<AlarmSystems />} />
                       <Route path="/reporting" element={<Reporting />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>

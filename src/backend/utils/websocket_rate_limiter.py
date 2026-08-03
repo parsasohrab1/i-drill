@@ -261,9 +261,22 @@ class WebSocketRateLimiter:
 
 
 # Global WebSocket rate limiter instance
+# Development defaults are higher so local dashboard reconnect storms don't 403
+_app_env = __import__("os").getenv("APP_ENV", "development").lower()
+_dev_defaults = _app_env != "production"
 websocket_rate_limiter = WebSocketRateLimiter(
-    max_connections_per_user=int(__import__("os").getenv("WS_MAX_CONNECTIONS_PER_USER", "5")),
-    max_connections_per_ip=int(__import__("os").getenv("WS_MAX_CONNECTIONS_PER_IP", "10")),
-    max_messages_per_minute=int(__import__("os").getenv("WS_MAX_MESSAGES_PER_MINUTE", "100")),
+    max_connections_per_user=int(__import__("os").getenv(
+        "WS_MAX_CONNECTIONS_PER_USER", "50" if _dev_defaults else "5"
+    )),
+    max_connections_per_ip=int(__import__("os").getenv(
+        "WS_MAX_CONNECTIONS_PER_IP", "100" if _dev_defaults else "10"
+    )),
+    max_messages_per_minute=int(__import__("os").getenv(
+        "WS_MAX_MESSAGES_PER_MINUTE", "1000" if _dev_defaults else "100"
+    )),
 )
+if _dev_defaults:
+    websocket_rate_limiter.max_connection_attempts_per_minute = int(
+        __import__("os").getenv("WS_MAX_CONNECTION_ATTEMPTS_PER_MINUTE", "200")
+    )
 

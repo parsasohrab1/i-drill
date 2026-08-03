@@ -300,46 +300,6 @@ def check_database_health() -> dict:
 
 # Database utilities
 
-def execute_raw_sql(sql: str, params: dict = None) -> list:
-    """
-    Execute raw SQL query with parameterized queries for security.
-    
-    Args:
-        sql: SQL query string (use :param_name for parameters)
-        params: Query parameters dictionary (e.g., {"param_name": value})
-    
-    Returns:
-        Query results
-    
-    Warning:
-        Use with caution. Prefer ORM methods when possible.
-        For schema changes, use Alembic migrations instead.
-        
-    Security Note:
-        This function uses parameterized queries to prevent SQL injection.
-        Always use named parameters (:param_name) in SQL and pass values via params dict.
-        Never concatenate user input directly into SQL strings!
-        
-    Example:
-        >>> execute_raw_sql(
-        ...     "SELECT * FROM users WHERE username = :username",
-        ...     {"username": "admin"}
-        ... )
-    """
-    from sqlalchemy import text
-    
-    if params is None:
-        params = {}
-    
-    # Use SQLAlchemy text() for safer parameterized queries
-    # This ensures proper escaping and prevents SQL injection
-    with db_manager.session_scope() as session:
-        # Wrap SQL in text() to enable parameterized queries
-        stmt = text(sql)
-        result = session.execute(stmt, params)
-        return result.fetchall()
-
-
 def bulk_insert(model_class, data: list[dict]):
     """
     Bulk insert data

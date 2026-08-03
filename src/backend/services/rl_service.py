@@ -137,7 +137,12 @@ class RLService:
         Sets up the service with default state and initializes the drilling
         environment if available. Starts in manual control mode.
         """
-        self._lock = threading.Lock()
+        # NOTE: must be reentrant -- auto_step() acquires this lock and then calls
+        # self.step(), which acquires it again on the same thread. A plain
+        # threading.Lock() here deadlocks forever the first time auto_step() runs
+        # with a policy loaded (confirmed while adding test coverage for this
+        # service; see tests/test_rl_service.py::TestAutoStep).
+        self._lock = threading.RLock()
         self._history: List[Dict[str, Any]] = []
         self._episode_index = 0
         self._step_index = 0

@@ -39,12 +39,26 @@ api.interceptors.response.use(
     }
 
     // If error is 401 and we haven't tried to refresh yet
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const requestUrl = String(originalRequest?.url || '')
+    const isAuthEndpoint =
+      requestUrl.includes('/auth/refresh') ||
+      requestUrl.includes('/auth/login') ||
+      requestUrl.includes('/auth/me') ||
+      requestUrl.includes('/auth/logout')
+
+    // Skip refresh when guest (no stored user) or when the failing call is already auth-related
+    const hasStoredUser = !!localStorage.getItem('i_drill_user')
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      hasStoredUser &&
+      !isAuthEndpoint
+    ) {
       originalRequest._retry = true
 
       // Refresh token is in httpOnly cookie, just call refresh endpoint
       try {
-        const response = await axios.post(
+        await axios.post(
           `${API_BASE_URL}/auth/refresh`,
           {}, // No body needed, refresh token is in cookie
           { withCredentials: true }
@@ -168,7 +182,8 @@ export const dvrApi = {
 
 // Health API
 export const healthApi = {
-  check: () => api.get('/health'),
+  // Trailing slash avoids FastAPI 307 redirect from /health -> /health/
+  check: () => api.get('/health/'),
   detailed: () => api.get('/health/services'),
 }
 

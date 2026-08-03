@@ -4,11 +4,11 @@ Services package
 from .data_service import DataService
 from .kafka_service import KafkaService, kafka_service
 
-# Try to import PredictionService (optional - requires torch)
+# Try to import PredictionService (optional - requires torch/tensorflow)
 try:
     from .prediction_service import PredictionService
     PREDICTION_AVAILABLE = True
-except ImportError as e:
+except Exception as e:
     PREDICTION_AVAILABLE = False
     import logging
     logger = logging.getLogger(__name__)
