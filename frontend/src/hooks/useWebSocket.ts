@@ -32,110 +32,147 @@ export function useWebSocket(url: string, options?: UseWebSocketOptions): UseWeb
   const [data, setData] = useState<WebSocketMessage | null>(null)
   const [isConnected, setIsConnected] = useState(false)
   const [error, setError] = useState<Error | null>(null)
+
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [reconnectAttempts, setReconnectAttempts] = useState(0)
+  const reconnectAttemptsRef = useRef(0)
+  const intentionalCloseRef = useRef(false)
+  const urlRef = useRef(url)
+  const tokenRef = useRef(options?.token)
   const maxReconnectAttempts = 5
 
+  urlRef.current = url
+  tokenRef.current = options?.token
+
+  const clearReconnectTimer = () => {
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current)
+      reconnectTimeoutRef.current = null
+    }
+  }
+
   const connect = useCallback(() => {
-    try {
-      // Build WebSocket URL with token if provided
-      let wsUrl = url
-      const token = options?.token
-      
-      // Add token to query parameter if provided (fallback method)
-      // Note: Prefer using httpOnly cookies (automatically sent) for better security
-      if (token) {
-        const separator = url.includes('?') ? '&' : '?'
-        wsUrl = `${url}${separator}token=${encodeURIComponent(token)}`
+    clearReconnectTimer()
+
+    // Avoid stacking sockets
+    if (wsRef.current) {
+      const prev = wsRef.current
+      wsRef.current = null
+      try {
+        prev.onopen = null
+        prev.onmessage = null
+        prev.onerror = null
+        prev.onclose = null
+        if (prev.readyState === WebSocket.OPEN || prev.readyState === WebSocket.CONNECTING) {
+          prev.close()
+        }
+      } catch {
+        // ignore
       }
-      
-      // Note: WebSocket API doesn't support withCredentials option directly
-      // Cookies (including httpOnly cookies) are automatically sent by the browser
-      // if the WebSocket URL is on the same origin or configured CORS allows credentials
+    }
+
+    try {
+      let wsUrl = urlRef.current
+      const token = tokenRef.current
+      if (token) {
+        const separator = wsUrl.includes('?') ? '&' : '?'
+        wsUrl = `${wsUrl}${separator}token=${encodeURIComponent(token)}`
+      }
+
+      intentionalCloseRef.current = false
       const ws = new WebSocket(wsUrl)
+      wsRef.current = ws
 
       ws.onopen = () => {
-        console.log('WebSocket connected:', url)
+        reconnectAttemptsRef.current = 0
         setIsConnected(true)
         setError(null)
-        setReconnectAttempts(0)
       }
 
       ws.onmessage = (event) => {
         try {
           const message = JSON.parse(event.data)
+          // Ignore keepalive/status noise for chart updates
+          if (message?.message_type === 'status_update' || message?.message_type === 'ping') {
+            return
+          }
           setData(message)
         } catch (err) {
           console.error('Error parsing WebSocket message:', err)
         }
       }
 
-      ws.onerror = (event) => {
-        console.error('WebSocket error:', event)
+      ws.onerror = () => {
         setError(new Error('WebSocket connection error'))
       }
 
       ws.onclose = () => {
-        console.log('WebSocket disconnected')
         setIsConnected(false)
+        wsRef.current = null
 
-        // Attempt to reconnect
-        if (reconnectAttempts < maxReconnectAttempts) {
-          const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000)
-          console.log(`Reconnecting in ${delay}ms...`)
+        if (intentionalCloseRef.current) {
+          return
+        }
 
+        if (reconnectAttemptsRef.current < maxReconnectAttempts) {
+          const attempt = reconnectAttemptsRef.current
+          const delay = Math.min(1000 * Math.pow(2, attempt), 15000)
+          reconnectAttemptsRef.current = attempt + 1
           reconnectTimeoutRef.current = setTimeout(() => {
-            setReconnectAttempts(prev => prev + 1)
             connect()
           }, delay)
         } else {
           setError(new Error('Max reconnection attempts reached'))
         }
       }
-
-      wsRef.current = ws
     } catch (err) {
       console.error('Error creating WebSocket:', err)
       setError(err as Error)
     }
-  }, [url, options?.token, reconnectAttempts])
+  }, [])
 
   const reconnect = useCallback(() => {
-    setReconnectAttempts(0)
-    if (wsRef.current) {
-      wsRef.current.close()
-    }
+    reconnectAttemptsRef.current = 0
+    intentionalCloseRef.current = false
     connect()
   }, [connect])
 
   const sendMessage = useCallback((message: any) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(message))
-    } else {
-      console.warn('WebSocket is not connected')
     }
   }, [])
 
+  // Connect once per url/token change — stable connect() avoids reconnect storms
   useEffect(() => {
+    reconnectAttemptsRef.current = 0
     connect()
 
     return () => {
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current)
-      }
+      intentionalCloseRef.current = true
+      clearReconnectTimer()
       if (wsRef.current) {
-        wsRef.current.close()
+        const ws = wsRef.current
+        wsRef.current = null
+        try {
+          ws.onopen = null
+          ws.onmessage = null
+          ws.onerror = null
+          ws.onclose = null
+          ws.close()
+        } catch {
+          // ignore
+        }
       }
+      setIsConnected(false)
     }
-  }, [connect])
+  }, [url, options?.token, connect])
 
   return {
     data,
     isConnected,
     error,
     sendMessage,
-    reconnect
+    reconnect,
   }
 }
-

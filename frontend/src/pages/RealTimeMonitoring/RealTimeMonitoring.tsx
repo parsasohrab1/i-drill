@@ -85,18 +85,21 @@ export default function RealTimeMonitoring() {
     { token } // Token will be sent as query parameter, but cookies (httpOnly) are preferred
   )
 
-  // Update connection status
+  // Update connection status with a short grace period to avoid flicker
   useEffect(() => {
     if (isConnected) {
       setConnectionStatus('connected')
       setUseMockData(false)
-    } else {
-      setConnectionStatus('disconnected')
-      // Use mock data if WebSocket is not connected
-      if (!isConnected) {
-        setUseMockData(true)
-      }
+      return
     }
+
+    setConnectionStatus('connecting')
+    const timer = window.setTimeout(() => {
+      setConnectionStatus('disconnected')
+      setUseMockData(true)
+    }, 1500)
+
+    return () => window.clearTimeout(timer)
   }, [isConnected])
 
   // Generate mock sensor data with some anomalies
@@ -166,39 +169,48 @@ export default function RealTimeMonitoring() {
 
   // Process incoming WebSocket data
   useEffect(() => {
-    if (wsData && wsData.message_type === 'sensor_data') {
-      setUseMockData(false) // Switch to real data when available
-      const newData: SensorData = {
-        timestamp: wsData.data.timestamp || new Date().toISOString(),
-        depth: wsData.data.depth || 0,
-        wob: wsData.data.wob || 0,
-        rpm: wsData.data.rpm || 0,
-        torque: wsData.data.torque || 0,
-        rop: wsData.data.rop || 0,
-        mud_flow: wsData.data.mud_flow || 0,
-        mud_pressure: wsData.data.mud_pressure || 0,
-        mud_temperature: wsData.data.mud_temperature || wsData.data.temperature || 0,
-        bit_temperature: wsData.data.bit_temperature || 0,
-        motor_temperature: wsData.data.motor_temperature || 0,
-        surface_temperature: wsData.data.surface_temperature || 0,
-        internal_temperature: wsData.data.internal_temperature || 0,
-        pump_pressure: wsData.data.pump_pressure || 0,
-        annulus_pressure: wsData.data.annulus_pressure || 0,
-        standpipe_pressure: wsData.data.standpipe_pressure || 0,
-        casing_pressure: wsData.data.casing_pressure || 0,
-        flow_in: wsData.data.flow_in || 0,
-        flow_out: wsData.data.flow_out || 0,
-        hook_load: wsData.data.hook_load || 0,
-        block_position: wsData.data.block_position || 0,
-        status: wsData.data.status || 'normal'
-      }
+    if (!wsData || wsData.message_type !== 'sensor_data') return
 
-      setDataPoints(prev => {
-        const updated = [...prev, newData]
-        // Keep only last N points
-        return updated.slice(-maxDataPoints)
-      })
+    setUseMockData(false)
+    const payload = wsData.data || {}
+    const newData: SensorData = {
+      timestamp: payload.timestamp || new Date().toISOString(),
+      depth: payload.depth || 0,
+      wob: payload.wob || 0,
+      rpm: payload.rpm || 0,
+      torque: payload.torque || 0,
+      rop: payload.rop || 0,
+      mud_flow: payload.mud_flow ?? payload.mud_flow_rate ?? 0,
+      mud_pressure: payload.mud_pressure || 0,
+      mud_temperature: payload.mud_temperature || payload.temperature || 0,
+      bit_temperature: payload.bit_temperature || 0,
+      motor_temperature: payload.motor_temperature || 0,
+      surface_temperature: payload.surface_temperature || 0,
+      internal_temperature: payload.internal_temperature || 0,
+      pump_pressure: payload.pump_pressure || 0,
+      annulus_pressure: payload.annulus_pressure || 0,
+      standpipe_pressure: payload.standpipe_pressure || 0,
+      casing_pressure: payload.casing_pressure || 0,
+      flow_in: payload.flow_in || 0,
+      flow_out: payload.flow_out || 0,
+      hook_load: payload.hook_load || 0,
+      block_position: payload.block_position || 0,
+      status: payload.status || 'normal',
     }
+
+    setDataPoints((prev) => {
+      const last = prev[prev.length - 1]
+      // Skip near-duplicate frames that cause chart thrash
+      if (
+        last &&
+        last.timestamp === newData.timestamp &&
+        last.depth === newData.depth &&
+        last.rpm === newData.rpm
+      ) {
+        return prev
+      }
+      return [...prev, newData].slice(-maxDataPoints)
+    })
   }, [wsData, maxDataPoints])
 
   // Get latest data point

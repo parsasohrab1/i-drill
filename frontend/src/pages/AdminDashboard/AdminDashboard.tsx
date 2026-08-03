@@ -106,8 +106,15 @@ export default function AdminDashboard() {
 
   const analytics = analyticsQuery.data || MOCK_ANALYTICS
   const health = healthQuery.data || MOCK_HEALTH
-  const usingLocalData = !analyticsQuery.data || analyticsQuery.isError || !healthQuery.data
-  const isLoading = (analyticsQuery.isLoading || healthQuery.isLoading) && !usingLocalData
+  // Keep banner stable: only show after first settle, not during refetch flicker
+  const usingLocalData =
+    (!analyticsQuery.isLoading && !analyticsQuery.data) ||
+    (!healthQuery.isLoading && !healthQuery.data) ||
+    analyticsQuery.isError
+  const isLoading =
+    (analyticsQuery.isLoading || healthQuery.isLoading) &&
+    !analyticsQuery.data &&
+    !healthQuery.data
   const trendData = useMemo(() => buildTrendPoints(), [])
 
   const alertCount =

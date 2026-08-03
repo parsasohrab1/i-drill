@@ -1,62 +1,84 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { CircularGauge, LinearGauge } from '@/components/Gauges'
 
-export default function GaugePage() {
-  const [sensorData, setSensorData] = useState({
-    // Drilling Parameters
-    wob: 0,              // Weight on Bit (lbs)
-    rpm: 0,              // Rotary Speed (rpm)
-    torque: 0,           // Torque (ft-lbs)
-    rop: 0,              // Rate of Penetration (ft/hr)
-    depth: 0,            // Current Depth (ft)
-    hookLoad: 0,         // Hook Load (lbs)
-    // Pressure Parameters
-    mudPressure: 0,      // Mud Pressure (psi)
-    standpipePressure: 0, // Standpipe Pressure (psi)
-    casingPressure: 0,   // Casing Pressure (psi)
-    annulusPressure: 0,  // Annulus Pressure (psi)
-    pumpPressure: 0,    // Pump Pressure (psi)
-    // Flow Parameters
-    mudFlow: 0,          // Mud Flow Rate (gpm)
-    // Temperature Parameters
-    mudTemperature: 0,   // Mud Temperature (°C)
-    bitTemperature: 0,   // Bit Temperature (°C)
-    motorTemperature: 0, // Motor Temperature (°C)
-    surfaceTemperature: 0, // Surface Temperature (°C)
-    // Mud Properties
-    mudDensity: 0,       // Mud Density (ppg)
-    mudViscosity: 0      // Mud Viscosity (cP)
-  })
+type GaugeSensorState = {
+  wob: number
+  rpm: number
+  torque: number
+  rop: number
+  depth: number
+  hookLoad: number
+  mudPressure: number
+  standpipePressure: number
+  casingPressure: number
+  annulusPressure: number
+  pumpPressure: number
+  mudFlow: number
+  mudTemperature: number
+  bitTemperature: number
+  motorTemperature: number
+  surfaceTemperature: number
+  mudDensity: number
+  mudViscosity: number
+}
 
-  // Simulate real-time data updates with drilling parameters
+const INITIAL_SENSOR_DATA: GaugeSensorState = {
+  wob: 32000,
+  rpm: 140,
+  torque: 11000,
+  rop: 24,
+  depth: 5100,
+  hookLoad: 128000,
+  mudPressure: 2800,
+  standpipePressure: 3000,
+  casingPressure: 2300,
+  annulusPressure: 2450,
+  pumpPressure: 3200,
+  mudFlow: 650,
+  mudTemperature: 75,
+  bitTemperature: 112,
+  motorTemperature: 88,
+  surfaceTemperature: 27,
+  mudDensity: 12.5,
+  mudViscosity: 32,
+}
+
+function nudge(value: number, amplitude: number, min: number, max: number) {
+  const next = value + (Math.random() - 0.5) * 2 * amplitude
+  return Math.min(max, Math.max(min, next))
+}
+
+export default function GaugePage() {
+  const [sensorData, setSensorData] = useState<GaugeSensorState>(INITIAL_SENSOR_DATA)
+  const sensorRef = useRef(INITIAL_SENSOR_DATA)
+
+  // Smooth real-time drift instead of random jumps every second
   useEffect(() => {
     const interval = setInterval(() => {
-      setSensorData({
-        // Drilling Parameters (realistic ranges)
-        wob: 15000 + Math.random() * 35000,        // 15,000 - 50,000 lbs
-        rpm: 80 + Math.random() * 120,             // 80 - 200 rpm
-        torque: 5000 + Math.random() * 15000,      // 5,000 - 20,000 ft-lbs
-        rop: 10 + Math.random() * 30,              // 10 - 40 ft/hr
-        depth: 5000 + Math.random() * 5000,       // 5,000 - 10,000 ft
-        hookLoad: 120000 + Math.random() * 30000,  // 120,000 - 150,000 lbs
-        // Pressure Parameters
-        mudPressure: 2500 + Math.random() * 2000,   // 2,500 - 4,500 psi
-        standpipePressure: 2800 + Math.random() * 1200, // 2,800 - 4,000 psi
-        casingPressure: 2000 + Math.random() * 1000,    // 2,000 - 3,000 psi
-        annulusPressure: 2200 + Math.random() * 800,    // 2,200 - 3,000 psi
-        pumpPressure: 3000 + Math.random() * 1500,      // 3,000 - 4,500 psi
-        // Flow Parameters
-        mudFlow: 600 + Math.random() * 600,        // 600 - 1,200 gpm
-        // Temperature Parameters
-        mudTemperature: 60 + Math.random() * 30,   // 60 - 90 °C
-        bitTemperature: 100 + Math.random() * 30,  // 100 - 130 °C
-        motorTemperature: 70 + Math.random() * 30, // 70 - 100 °C
-        surfaceTemperature: 20 + Math.random() * 15, // 20 - 35 °C
-        // Mud Properties
-        mudDensity: 10 + Math.random() * 6,        // 10 - 16 ppg
-        mudViscosity: 20 + Math.random() * 30       // 20 - 50 cP
-      })
-    }, 1000)
+      const prev = sensorRef.current
+      const next: GaugeSensorState = {
+        wob: nudge(prev.wob, 400, 20000, 48000),
+        rpm: nudge(prev.rpm, 2.5, 100, 190),
+        torque: nudge(prev.torque, 180, 7000, 16000),
+        rop: nudge(prev.rop, 0.6, 12, 36),
+        depth: Math.min(12000, prev.depth + 0.05 + Math.random() * 0.08),
+        hookLoad: nudge(prev.hookLoad, 500, 115000, 145000),
+        mudPressure: nudge(prev.mudPressure, 25, 2400, 3800),
+        standpipePressure: nudge(prev.standpipePressure, 25, 2600, 3900),
+        casingPressure: nudge(prev.casingPressure, 20, 1800, 3000),
+        annulusPressure: nudge(prev.annulusPressure, 20, 2000, 3000),
+        pumpPressure: nudge(prev.pumpPressure, 30, 2800, 4200),
+        mudFlow: nudge(prev.mudFlow, 8, 550, 900),
+        mudTemperature: nudge(prev.mudTemperature, 0.4, 60, 95),
+        bitTemperature: nudge(prev.bitTemperature, 0.5, 95, 130),
+        motorTemperature: nudge(prev.motorTemperature, 0.4, 70, 110),
+        surfaceTemperature: nudge(prev.surfaceTemperature, 0.2, 18, 40),
+        mudDensity: nudge(prev.mudDensity, 0.05, 10, 16),
+        mudViscosity: nudge(prev.mudViscosity, 0.3, 20, 50),
+      }
+      sensorRef.current = next
+      setSensorData(next)
+    }, 1500)
 
     return () => clearInterval(interval)
   }, [])
