@@ -2,7 +2,7 @@ name: CD Pipeline
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ Main, main, master ]
     tags:
       - 'v*'
   workflow_dispatch:

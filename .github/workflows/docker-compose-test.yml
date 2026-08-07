@@ -2,9 +2,9 @@ name: Docker Compose Integration Tests
 
 on:
   push:
-    branches: [ main, develop, master ]
+    branches: [ Main, main, develop, master ]
   pull_request:
-    branches: [ main, develop, master ]
+    branches: [ Main, main, develop, master ]
   workflow_dispatch:
 
 jobs:
