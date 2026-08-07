@@ -161,6 +161,10 @@ services:
       - MLFLOW_DEFAULT_ARTIFACT_ROOT=/mlflow/artifacts
     volumes:
       - mlflow_artifacts:/mlflow/artifacts
+    # The public mlflow/mlflow image doesn't bundle a Postgres driver, so
+    # mlflow server crashes on startup (ModuleNotFoundError: psycopg2)
+    # against a postgresql:// backend store without this.
+    entrypoint: ["sh", "-c", "pip install --no-cache-dir psycopg2-binary && exec \"$$@\"", "--"]
     command: >
       mlflow server
       --backend-store-uri postgresql://${POSTGRES_USER:-drill_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-drilling_db}
