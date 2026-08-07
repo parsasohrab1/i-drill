@@ -1,16 +1,20 @@
 """
 Backup API Routes
 """
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from typing import List, Dict, Any
 from datetime import datetime
 import logging
 
+from api.dependencies import get_current_admin_user
+from api.models.database_models import UserDB
 from services.backup_service import backup_service
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/backup", tags=["Backup"])
+# Backups contain full database dumps, secrets (.env) and models, and restore is
+# destructive, so the entire router is restricted to admins.
+router = APIRouter(prefix="/backup", tags=["Backup"], dependencies=[Depends(get_current_admin_user)])
 
 
 @router.post("/create", summary="Create manual backup")
@@ -67,14 +71,24 @@ async def list_backups() -> Dict[str, Any]:
 
 
 @router.post("/restore", summary="Restore from backup")
-async def restore_backup(backup_path: str) -> Dict[str, Any]:
+async def restore_backup(
+    backup_name: str,
+    current_user: UserDB = Depends(get_current_admin_user)
+) -> Dict[str, Any]:
     """
-    Restore system from a backup
-    
-    - **backup_path**: Path to backup file
+    Restore system from a backup.
+
+    - **backup_name**: Name of a backup archive previously returned by
+      `GET /backup/list` (e.g. `i-drill-backup-20260101_030000.tar.gz`).
+      Arbitrary filesystem paths are rejected; only archives that already
+      live inside the server's backup directory can be restored.
     """
     try:
-        result = backup_service.restore_backup(backup_path)
+        result = backup_service.restore_backup(backup_name)
+        logger.warning(
+            f"Backup restore performed by admin user '{current_user.username}' "
+            f"(id={current_user.id}): {backup_name}"
+        )
         return {
             "success": True,
             "message": "Backup restore initiated",
@@ -83,6 +97,11 @@ async def restore_backup(backup_path: str) -> Dict[str, Any]:
     except FileNotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e)
         )
     except Exception as e:

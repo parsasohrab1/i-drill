@@ -1,5 +1,7 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from api.dependencies import get_current_active_user, get_current_engineer_user
+from api.models.database_models import UserDB
 from api.models.schemas import (
     RLAction,
     RLStateResponse,
@@ -15,7 +17,9 @@ from api.models.schemas import (
 )
 from services.rl_service import rl_service
 
-router = APIRouter(prefix="/rl", tags=["rl"])
+# All RL endpoints require authentication; actions that change the running
+# policy or step the environment additionally require engineer role or higher.
+router = APIRouter(prefix="/rl", tags=["rl"], dependencies=[Depends(get_current_active_user)])
 
 
 @router.get("/config", response_model=RLConfigResponse)
@@ -31,13 +35,19 @@ async def get_rl_state():
 
 
 @router.post("/reset", response_model=RLStateResponse)
-async def reset_rl_environment(request: RLResetRequest):
+async def reset_rl_environment(
+    request: RLResetRequest,
+    current_user: UserDB = Depends(get_current_engineer_user),
+):
     state = rl_service.reset(random_init=request.random_init)
     return RLStateResponse(success=True, state=RLEnvironmentState(**state))
 
 
 @router.post("/step", response_model=RLStateResponse)
-async def step_rl_environment(action: RLAction):
+async def step_rl_environment(
+    action: RLAction,
+    current_user: UserDB = Depends(get_current_engineer_user),
+):
     try:
         state = rl_service.step(action.model_dump())
         return RLStateResponse(success=True, state=RLEnvironmentState(**state))
@@ -52,7 +62,9 @@ async def get_rl_history(limit: int = Query(50, ge=1, le=1000)):
 
 
 @router.post("/auto-step", response_model=RLStateResponse)
-async def auto_step_rl_environment():
+async def auto_step_rl_environment(
+    current_user: UserDB = Depends(get_current_engineer_user),
+):
     result = rl_service.auto_step()
     if not result.get("success"):
         raise HTTPException(status_code=400, detail=result.get("message"))
@@ -66,7 +78,10 @@ async def auto_step_rl_environment():
 
 
 @router.post("/policy/load", response_model=RLPolicyStatusResponse)
-async def load_rl_policy(request: RLPolicyLoadRequest):
+async def load_rl_policy(
+    request: RLPolicyLoadRequest,
+    current_user: UserDB = Depends(get_current_engineer_user),
+):
     if request.source == RLPolicySource.MLFLOW:
         outcome = rl_service.load_policy_from_mlflow(request.model_name or "", request.stage or "Production")
     else:
@@ -80,7 +95,10 @@ async def load_rl_policy(request: RLPolicyLoadRequest):
 
 
 @router.post("/policy/mode", response_model=RLPolicyStatusResponse)
-async def set_rl_policy_mode(request: RLPolicyModeRequest):
+async def set_rl_policy_mode(
+    request: RLPolicyModeRequest,
+    current_user: UserDB = Depends(get_current_engineer_user),
+):
     outcome = rl_service.set_policy_mode(request.mode.value, request.auto_interval_seconds)
     if not outcome.get("success"):
         raise HTTPException(status_code=400, detail=outcome.get("message"))

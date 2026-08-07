@@ -29,7 +29,6 @@ const MOCK_ANALYTICS = {
   average_rop: 24.7,
   total_drilling_time_hours: 136.5,
   total_power_consumption: 548000,
-  maintenance_alerts_count: 3,
   last_updated: new Date().toISOString(),
 }
 
@@ -117,36 +116,13 @@ export default function AdminDashboard() {
     !healthQuery.data
   const trendData = useMemo(() => buildTrendPoints(), [])
 
-  const alertCount =
-    analytics.maintenance_alerts_count ??
-    (alertsQuery.data?.length || MOCK_ANALYTICS.maintenance_alerts_count)
-
-  const recentAlerts = (alertsQuery.data && alertsQuery.data.length > 0
-    ? alertsQuery.data
-    : [
-        {
-          id: 'local-1',
-          alert_type: 'High SPP',
-          severity: 'critical',
-          message: 'Standpipe pressure above envelope',
-          timestamp: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-        },
-        {
-          id: 'local-2',
-          alert_type: 'Bit Temperature',
-          severity: 'high',
-          message: 'Temperature trending above baseline',
-          timestamp: new Date(Date.now() - 20 * 60 * 1000).toISOString(),
-        },
-        {
-          id: 'local-3',
-          alert_type: 'Torque Oscillation',
-          severity: 'medium',
-          message: 'Stick-slip indicator elevated',
-          timestamp: new Date(Date.now() - 55 * 60 * 1000).toISOString(),
-        },
-      ]
-  ).slice(0, 5)
+  // Alerts always come straight from the API. If the request failed or the
+  // rig genuinely has no alerts, we show a real empty state below instead of
+  // fabricating alert-looking placeholders that an operator could mistake
+  // for a live warning.
+  const alertsUnavailable = alertsQuery.isError
+  const recentAlerts = (alertsQuery.data ?? []).slice(0, 5)
+  const alertCount = alertsUnavailable ? null : alertsQuery.data?.length ?? 0
 
   const serviceDetails =
     health.details && Object.keys(health.details).length > 0
@@ -240,8 +216,10 @@ export default function AdminDashboard() {
                 </div>
               </div>
               <div className="text-amber-100 text-sm mb-1">Maintenance Alerts</div>
-              <div className="text-3xl font-bold">{alertCount}</div>
-              <div className="text-xs text-amber-200 mt-1">Active / recent alerts</div>
+              <div className="text-3xl font-bold">{alertCount === null ? '—' : alertCount}</div>
+              <div className="text-xs text-amber-200 mt-1">
+                {alertCount === null ? 'Unavailable' : 'Active / recent alerts'}
+              </div>
             </Card>
           </div>
 
@@ -284,31 +262,41 @@ export default function AdminDashboard() {
             <Card padding="md">
               <Card.Header title="Recent Alerts" />
               <Card.Content>
-                <div className="space-y-3">
-                  {recentAlerts.map((alert: any) => (
-                    <div
-                      key={alert.id}
-                      className="rounded-lg border border-slate-200 dark:border-slate-700 p-3"
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="font-semibold text-sm">
-                          {alert.alert_type || alert.component || 'Alert'}
-                        </span>
-                        <span className="text-[10px] uppercase tracking-wide text-slate-500">
-                          {alert.severity || 'info'}
-                        </span>
+                {alertsUnavailable ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-4 text-sm text-slate-500 text-center">
+                    Alerts unavailable — could not reach the maintenance API.
+                  </div>
+                ) : recentAlerts.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-4 text-sm text-slate-500 text-center">
+                    No active alerts for RIG_01.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {recentAlerts.map((alert: any) => (
+                      <div
+                        key={alert.id}
+                        className="rounded-lg border border-slate-200 dark:border-slate-700 p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="font-semibold text-sm">
+                            {alert.alert_type || alert.component || 'Alert'}
+                          </span>
+                          <span className="text-[10px] uppercase tracking-wide text-slate-500">
+                            {alert.severity || 'info'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 line-clamp-2">
+                          {alert.message || 'No details'}
+                        </p>
+                        <div className="text-[11px] text-slate-400 mt-1">
+                          {alert.timestamp
+                            ? new Date(alert.timestamp).toLocaleString()
+                            : 'Just now'}
+                        </div>
                       </div>
-                      <p className="text-xs text-slate-500 line-clamp-2">
-                        {alert.message || 'No details'}
-                      </p>
-                      <div className="text-[11px] text-slate-400 mt-1">
-                        {alert.timestamp
-                          ? new Date(alert.timestamp).toLocaleString()
-                          : 'Just now'}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </Card.Content>
             </Card>
           </div>

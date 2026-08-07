@@ -31,7 +31,6 @@ jobs:
       
       - name: Run backend tests
         run: |
-          cd i-drill
           pytest tests/ -v --cov=src/backend --cov-report=xml --cov-report=html --cov-report=term-missing
       
       - name: Upload coverage to Codecov
@@ -59,14 +58,14 @@ jobs:
         with:
           node-version: '18'
           cache: 'npm'
-          cache-dependency-path: i-drill/frontend/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
       
       - name: Install dependencies
-        working-directory: i-drill/frontend
+        working-directory: frontend
         run: npm ci
       
       - name: Run frontend tests
-        working-directory: i-drill/frontend
+        working-directory: frontend
         run: npm test -- --coverage --reporter=verbose
       
       - name: Upload coverage to Codecov
@@ -80,5 +79,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frontend-coverage-report
-          path: i-drill/frontend/coverage/
+          path: frontend/coverage/
 

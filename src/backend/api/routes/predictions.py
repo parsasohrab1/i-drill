@@ -1,8 +1,9 @@
 """
 Predictions API Routes
 """
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
+from api.dependencies import get_current_active_user
 from api.models.schemas import (
     RULPredictionRequest,
     RULPredictionResponse,
@@ -22,7 +23,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/predictions", tags=["predictions"])
+router = APIRouter(prefix="/predictions", tags=["predictions"], dependencies=[Depends(get_current_active_user)])
 prediction_service = PredictionService()
 data_service = DataService()
 

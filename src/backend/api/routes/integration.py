@@ -2,16 +2,17 @@
 Integration API Routes
 Handles integrated operations between RL Models and DVR
 """
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
 
+from api.dependencies import get_current_active_user
 from api.models.schemas import (
     SensorDataPoint,
     RLAction,
 )
 from services.integration_service import integration_service
 
-router = APIRouter(prefix="/integration", tags=["integration"])
+router = APIRouter(prefix="/integration", tags=["integration"], dependencies=[Depends(get_current_active_user)])
 
 
 @router.post("/sensor-to-rl")

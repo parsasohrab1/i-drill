@@ -1,8 +1,9 @@
 """
 Maintenance API Routes
 """
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import List, Optional
+from api.dependencies import get_current_active_user
 from api.models.schemas import (
     MaintenanceAlert,
     MaintenanceSchedule,
@@ -18,7 +19,7 @@ from services.data_service import DataService
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/maintenance", tags=["maintenance"])
+router = APIRouter(prefix="/maintenance", tags=["maintenance"], dependencies=[Depends(get_current_active_user)])
 data_service = DataService()
 
 

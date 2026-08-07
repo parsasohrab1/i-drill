@@ -7,6 +7,7 @@ from typing import Optional, List
 from datetime import datetime
 import logging
 
+from api.dependencies import get_current_active_user
 from api.models.schemas import (
     WellProfileConfig,
     DrillingParametersConfig,
@@ -17,7 +18,7 @@ from database import get_db
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/config", tags=["configuration"])
+router = APIRouter(prefix="/config", tags=["configuration"], dependencies=[Depends(get_current_active_user)])
 
 
 @router.get("/well-profiles")

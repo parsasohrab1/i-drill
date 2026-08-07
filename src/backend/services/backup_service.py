@@ -336,40 +336,60 @@ class BackupService:
         
         return sorted(backups, key=lambda x: x["created"], reverse=True)
     
-    def restore_backup(self, backup_path: str) -> Dict[str, Any]:
+    def restore_backup(self, backup_name: str) -> Dict[str, Any]:
         """
         Restore system from a backup archive.
-        
+
         Extracts the backup archive and provides manifest information.
         Actual restoration of files may require manual intervention.
-        
+
+        Only archives that already live inside ``self.backup_dir`` may be
+        restored: ``backup_name`` must be a bare file name (no path
+        separators, no ``..``) so a caller cannot point this at an arbitrary
+        file on disk.
+
         Args:
-            backup_path: Path to the backup archive file
-            
+            backup_name: File name of a backup archive inside the backup directory
+
         Returns:
             Dictionary containing:
             - success: Boolean indicating if extraction succeeded
             - manifest: Backup manifest information
             - extract_dir: Directory where backup was extracted
-            
+
         Raises:
+            ValueError: If backup_name is not a plain file name inside the backup directory
             FileNotFoundError: If backup file does not exist
         """
-        backup_file = Path(backup_path)
-        
-        if not backup_file.exists():
-            raise FileNotFoundError(f"Backup file not found: {backup_path}")
-        
+        # Reject path separators / traversal so this can only ever resolve to
+        # a file directly inside the backup directory.
+        if not backup_name or os.path.basename(backup_name) != backup_name or ".." in backup_name:
+            raise ValueError(f"Invalid backup name: {backup_name}")
+
+        backup_file = (self.backup_dir / backup_name).resolve()
+        backup_dir_resolved = self.backup_dir.resolve()
+        if backup_dir_resolved not in backup_file.parents:
+            raise ValueError(f"Invalid backup name: {backup_name}")
+
+        if not backup_file.exists() or not backup_file.is_file():
+            raise FileNotFoundError(f"Backup file not found: {backup_name}")
+
         logger.info(f"🔄 Restoring from backup: {backup_file.name}")
-        
+
         # Extract backup
         extract_dir = self.backup_dir / "restore_temp"
         extract_dir.mkdir(exist_ok=True)
-        
+
         try:
             with tarfile.open(backup_file, 'r:gz') as tar:
-                tar.extractall(extract_dir)
-            
+                # 'data' filter (Python 3.12+) rejects absolute paths, path
+                # traversal, and unsafe symlinks/devices in archive members.
+                try:
+                    tar.extractall(extract_dir, filter="data")
+                except TypeError:
+                    # Python < 3.12 doesn't support the filter kwarg.
+                    tar.extractall(extract_dir)
+
             # Read manifest
             manifest_path = extract_dir / backup_file.stem / "manifest.json"
             if manifest_path.exists():

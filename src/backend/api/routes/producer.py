@@ -1,8 +1,9 @@
 """
 Producer API Routes - Integration with Producer/Consumer
 """
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from typing import Dict, Any
+from api.dependencies import get_current_active_user
 from api.models.schemas import SensorDataPoint
 from services.data_bridge import data_bridge
 from services.kafka_service import kafka_service
@@ -12,7 +13,7 @@ from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/producer", tags=["producer"])
+router = APIRouter(prefix="/producer", tags=["producer"], dependencies=[Depends(get_current_active_user)])
 
 
 @router.post("/sensor-data")

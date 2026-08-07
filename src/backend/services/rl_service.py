@@ -31,6 +31,10 @@ except ImportError:  # pragma: no cover - environment optional
 DEFAULT_OBS_SIZE = 8
 AUTO_STEP_MIN_INTERVAL = 0.5  # seconds
 
+# Policy files may only be loaded from this allow-listed directory so a caller
+# can never point load_policy_from_file() at an arbitrary path on disk.
+POLICY_DIR = os.path.abspath(os.getenv("RL_POLICY_DIR", "models/rl_policies"))
+
 
 class _PolicyWrapper:
     """
@@ -428,12 +432,18 @@ class RLService:
     def load_policy_from_file(self, file_path: str) -> Dict[str, Any]:
         """
         Load policy model from local file.
-        
+
         Supports both .pt/.pth (TorchScript) and regular PyTorch model files.
-        
+
+        For safety, ``file_path`` must be a bare file name (no directory
+        separators or ``..``) that resolves to a file inside the
+        allow-listed ``POLICY_DIR``. Regular (non-TorchScript) checkpoints
+        are loaded with ``weights_only=True`` so a malicious file cannot use
+        pickle to execute arbitrary code during load.
+
         Args:
-            file_path: Path to the policy model file
-            
+            file_path: File name of the policy model, relative to POLICY_DIR
+
         Returns:
             Dictionary with success flag and status message
         """
@@ -444,17 +454,30 @@ class RLService:
                     "message": "PyTorch not available; cannot load file policy",
                 }
 
-            if not os.path.exists(file_path):
+            if not file_path or os.path.basename(file_path) != file_path or ".." in file_path:
+                return {
+                    "success": False,
+                    "message": "Invalid policy file name: must not contain path separators",
+                }
+
+            resolved_path = os.path.abspath(os.path.join(POLICY_DIR, file_path))
+            if os.path.commonpath([resolved_path, POLICY_DIR]) != POLICY_DIR:
+                return {
+                    "success": False,
+                    "message": "Invalid policy file name: outside allowed policy directory",
+                }
+
+            if not os.path.exists(resolved_path):
                 return {
                     "success": False,
                     "message": f"Policy file not found: {file_path}",
                 }
 
             try:
-                if file_path.endswith(".pt") or file_path.endswith(".pth"):
-                    model = torch.jit.load(file_path, map_location="cpu")
+                if resolved_path.endswith(".pt") or resolved_path.endswith(".pth"):
+                    model = torch.jit.load(resolved_path, map_location="cpu")
                 else:
-                    model = torch.load(file_path, map_location="cpu")
+                    model = torch.load(resolved_path, map_location="cpu", weights_only=True)
             except Exception as exc:
                 return {
                     "success": False,

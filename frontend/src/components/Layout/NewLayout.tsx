@@ -28,7 +28,9 @@ import {
 } from 'lucide-react'
 import { useThemeMode } from '@/context/ThemeContext'
 import { useUserRole, UserRole } from '@/context/RoleContext'
+import { useI18n } from '@/i18n'
 import NotificationBadge from '@/components/Notifications/NotificationBadge'
+import { LanguageSwitcher } from '@/components/UI'
 import DrillingRigIcon from '@/components/Logo/DrillingRigIcon'
 
 interface LayoutProps {
@@ -37,6 +39,7 @@ interface LayoutProps {
 
 interface MenuItem {
   name: string
+  labelKey: string
   path: string
   icon?: any
   roles: UserRole[]
@@ -44,50 +47,51 @@ interface MenuItem {
 }
 
 interface MenuSection {
-  title: string
+  titleKey: string
   items: MenuItem[]
 }
 
-const ROLE_LABEL: Record<UserRole, string> = {
-  viewer: 'Viewer',
-  operator: 'Operator',
-  engineer: 'Engineer',
-  maintenance: 'Maintenance',
+const ROLE_LABEL_KEY: Record<UserRole, string> = {
+  viewer: 'nav.roleViewer',
+  operator: 'nav.roleOperator',
+  engineer: 'nav.roleEngineer',
+  maintenance: 'nav.roleMaintenance',
 }
 
 const menuSections: MenuSection[] = [
   {
-    title: 'Display',
+    titleKey: 'nav.display',
     items: [
       {
         name: 'display',
+        labelKey: 'nav.display',
         path: '/display',
         icon: Eye,
         roles: ['viewer', 'operator', 'engineer', 'maintenance'],
         submenu: [
-          { name: 'Gauge', path: '/display/gauge', icon: Gauge, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-          { name: 'SENSOR', path: '/display/sensor', icon: Radio, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-          { name: 'REAL_TIME_M', path: '/realtime', icon: Activity, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+          { name: 'Gauge', labelKey: 'nav.gauge', path: '/display/gauge', icon: Gauge, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+          { name: 'SENSOR', labelKey: 'nav.sensor', path: '/display/sensor', icon: Radio, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+          { name: 'REAL_TIME_M', labelKey: 'nav.realTimeMonitoring', path: '/realtime', icon: Activity, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
         ],
       },
-      { name: 'Checklist', path: '/checklist', icon: Target, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-      { name: 'Alarm Systems', path: '/alarms', icon: BellRing, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-      { name: 'Control', path: '/display/control', icon: Settings, roles: ['operator', 'engineer', 'maintenance'] },
-      { name: 'Graph_Analysis', path: '/graph-analysis', icon: BarChart3, roles: ['engineer', 'maintenance'] },
-      { name: '3D_Analysis_OP', path: '/3d-analysis', icon: Box, roles: ['engineer', 'maintenance'] },
-      { name: 'REAL_TIME_OP', path: '/realtime', icon: Zap, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-      { name: 'Reporting', path: '/reporting', icon: FileText, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-      { name: 'Connection', path: '/connection', icon: Network, roles: ['engineer', 'maintenance'] },
-      { name: 'Data Loggers', path: '/data-loggers', icon: HardDrive, roles: ['engineer', 'maintenance'] },
-      { name: 'Databases', path: '/databases', icon: Database, roles: ['engineer', 'maintenance'] },
-      { name: 'PDM', path: '/pdm', icon: Package, roles: ['engineer', 'maintenance'] },
+      { name: 'Checklist', labelKey: 'nav.checklist', path: '/checklist', icon: Target, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'Alarm Systems', labelKey: 'nav.alarmSystems', path: '/alarms', icon: BellRing, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'Control', labelKey: 'nav.control', path: '/display/control', icon: Settings, roles: ['operator', 'engineer', 'maintenance'] },
+      { name: 'Graph_Analysis', labelKey: 'nav.graphAnalysis', path: '/graph-analysis', icon: BarChart3, roles: ['engineer', 'maintenance'] },
+      { name: '3D_Analysis_OP', labelKey: 'nav.analysis3d', path: '/3d-analysis', icon: Box, roles: ['engineer', 'maintenance'] },
+      { name: 'REAL_TIME_OP', labelKey: 'nav.realTimeMonitoring', path: '/realtime', icon: Zap, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'Reporting', labelKey: 'nav.reporting', path: '/reporting', icon: FileText, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'Connection', labelKey: 'nav.connection', path: '/connection', icon: Network, roles: ['engineer', 'maintenance'] },
+      { name: 'Data Loggers', labelKey: 'nav.dataLoggers', path: '/data-loggers', icon: HardDrive, roles: ['engineer', 'maintenance'] },
+      { name: 'Databases', labelKey: 'nav.databases', path: '/databases', icon: Database, roles: ['engineer', 'maintenance'] },
+      { name: 'PDM', labelKey: 'nav.pdm', path: '/pdm', icon: Package, roles: ['engineer', 'maintenance'] },
     ],
   },
   {
-    title: 'Admin',
+    titleKey: 'nav.admin',
     items: [
-      { name: 'Admin Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
-      { name: 'Engineer Dashboard', path: '/engineer', icon: Cpu, roles: ['engineer', 'maintenance'] },
+      { name: 'Admin Dashboard', labelKey: 'nav.adminDashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'Engineer Dashboard', labelKey: 'nav.engineerDashboard', path: '/engineer', icon: Cpu, roles: ['engineer', 'maintenance'] },
     ],
   },
 ]
@@ -96,6 +100,7 @@ export default function NewLayout({ children }: LayoutProps) {
   const location = useLocation()
   const { mode, toggle } = useThemeMode()
   const { role, setRole } = useUserRole()
+  const { t, isRTL } = useI18n()
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isScrolled, setScrolled] = useState(false)
   const [expandedMenus, setExpandedMenus] = useState<Set<string>>(new Set())
@@ -202,8 +207,8 @@ export default function NewLayout({ children }: LayoutProps) {
                 <DrillingRigIcon size={24} className="text-white" />
               </div>
               <div>
-                <div className="text-sm font-semibold text-white">i-Drill</div>
-                <div className="text-xs text-gray-400">Intelligent Drilling Control System</div>
+                <div className="text-sm font-semibold text-white">{t('nav.appName')}</div>
+                <div className="text-xs text-gray-400">{t('nav.tagline')}</div>
               </div>
             </div>
           </div>
@@ -216,12 +221,14 @@ export default function NewLayout({ children }: LayoutProps) {
               onChange={(e) => setRole(e.target.value as UserRole)}
               className="hidden sm:block bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white"
             >
-              {Object.entries(ROLE_LABEL).map(([value, label]) => (
+              {Object.entries(ROLE_LABEL_KEY).map(([value, labelKey]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(labelKey)}
                 </option>
               ))}
             </select>
+
+            <LanguageSwitcher className="border border-gray-700 bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700" />
 
             <button
               onClick={toggle}
@@ -233,7 +240,7 @@ export default function NewLayout({ children }: LayoutProps) {
 
             <button className="hidden md:flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-gray-300 hover:text-white">
               <LogIn className="w-4 h-4" />
-              Login / Switch User
+              {t('nav.loginSwitchUser')}
             </button>
           </div>
         </div>
@@ -244,8 +251,8 @@ export default function NewLayout({ children }: LayoutProps) {
           <div className="h-full overflow-auto">
             {!currentRouteAllowed ? (
               <div className="rounded-2xl border border-amber-400/50 bg-amber-900/20 px-6 py-10 text-center text-amber-200 m-6">
-                <h2 className="text-xl font-bold mb-2">Access Denied</h2>
-                <p className="text-sm">Current role ({ROLE_LABEL[role]}) does not have permission to view this section.</p>
+                <h2 className="text-xl font-bold mb-2">{t('nav.accessDenied')}</h2>
+                <p className="text-sm">{t('nav.accessDeniedMessage', { role: t(ROLE_LABEL_KEY[role]) })}</p>
               </div>
             ) : (
               children
@@ -253,23 +260,25 @@ export default function NewLayout({ children }: LayoutProps) {
           </div>
         </main>
 
-        {/* Right Sidebar - i-Drill Style */}
+        {/* Sidebar - anchored to the "end" side (right in LTR, left in RTL)
+            so it stays consistent with how the flex layout already mirrors
+            main/aside order on desktop when the page direction changes. */}
         <aside
-          className={`fixed top-[64px] bottom-0 right-0 z-20 lg:z-auto lg:relative lg:w-64 w-64 transform transition-transform duration-200 ${
-            isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
-          } lg:translate-x-0 bg-gradient-to-b from-[#8BC34A] to-[#689F38] border-l border-[#689F38]`}
+          className={`fixed top-[64px] bottom-0 end-0 z-20 lg:z-auto lg:relative lg:w-64 w-64 transform transition-transform duration-200 ${
+            isMobileMenuOpen ? 'translate-x-0' : isRTL ? '-translate-x-full' : 'translate-x-full'
+          } lg:translate-x-0 bg-gradient-to-b from-[#8BC34A] to-[#689F38] border-s border-[#689F38]`}
         >
           <div className="h-full overflow-y-auto">
             {/* Sidebar Header */}
             <div className="bg-gradient-to-r from-[#7CB342] to-[#8BC34A] px-4 py-4 border-b border-[#689F38]">
-              <div className="text-white font-bold text-lg">i-Drill</div>
-              <div className="text-white/80 text-xs mt-1">Drilling Control System</div>
+              <div className="text-white font-bold text-lg">{t('nav.appName')}</div>
+              <div className="text-white/80 text-xs mt-1">{t('nav.tagline')}</div>
             </div>
 
             {/* Menu Items */}
             <div className="px-2 py-4 space-y-1">
               {filteredSections.map((section) => (
-                <nav key={section.title} className="space-y-1">
+                <nav key={section.titleKey} className="space-y-1">
                   {section.items.map((item) => {
                     const Icon = item.icon
                     const isActive = isMenuActive(item)
@@ -277,7 +286,7 @@ export default function NewLayout({ children }: LayoutProps) {
                     const hasSubmenu = item.submenu && item.submenu.length > 0
                     const itemClassName = `flex items-center justify-between rounded-lg px-3 py-2 text-sm text-white cursor-pointer transition-all ${
                       isActive
-                        ? 'bg-[#558B2F] border-r-4 border-white'
+                        ? 'bg-[#558B2F] border-e-4 border-white'
                         : 'hover:bg-[#689F38]'
                     }`
 
@@ -290,7 +299,7 @@ export default function NewLayout({ children }: LayoutProps) {
                           >
                             <div className="flex items-center gap-3">
                               {Icon && <Icon className="w-4 h-4" />}
-                              <span className="font-medium">{item.name}</span>
+                              <span className="font-medium">{t(item.labelKey)}</span>
                             </div>
                             <ChevronDown
                               className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
@@ -304,14 +313,14 @@ export default function NewLayout({ children }: LayoutProps) {
                           >
                             <div className="flex items-center gap-3">
                               {Icon && <Icon className="w-4 h-4" />}
-                              <span className="font-medium">{item.name}</span>
+                              <span className="font-medium">{t(item.labelKey)}</span>
                             </div>
                           </Link>
                         )}
 
                         {/* Submenu */}
                         {hasSubmenu && isExpanded && (
-                          <div className="ml-4 mt-1 space-y-1 border-l-2 border-white/30 pl-2">
+                          <div className="ms-4 mt-1 space-y-1 border-s-2 border-white/30 ps-2">
                             {item.submenu?.map((subItem) => {
                               const SubIcon = subItem.icon
                               const isSubActive = isSubmenuItemActive(subItem)
@@ -327,7 +336,7 @@ export default function NewLayout({ children }: LayoutProps) {
                                   }`}
                                 >
                                   {SubIcon && <SubIcon className="w-3 h-3" />}
-                                  <span>{subItem.name}</span>
+                                  <span>{t(subItem.labelKey)}</span>
                                 </Link>
                               )
                             })}

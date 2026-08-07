@@ -68,6 +68,42 @@ const translations: Record<Language, Translations> = {
       password: 'رمز عبور',
       rememberMe: 'مرا به خاطر بسپار',
     },
+    nav: {
+      appName: 'آی-دریل',
+      tagline: 'سامانه هوشمند کنترل حفاری',
+      display: 'نمایش',
+      gauge: 'گیج',
+      sensor: 'سنسور',
+      realTimeMonitoring: 'پایش لحظه‌ای',
+      checklist: 'چک‌لیست',
+      alarmSystems: 'سامانه هشدار',
+      control: 'کنترل',
+      graphAnalysis: 'تحلیل نمودار',
+      analysis3d: 'تحلیل سه‌بعدی',
+      reporting: 'گزارش‌گیری',
+      connection: 'اتصال',
+      dataLoggers: 'ثبات‌های داده',
+      databases: 'پایگاه‌های داده',
+      pdm: 'نگهداری پیش‌بینانه',
+      admin: 'مدیریت',
+      adminDashboard: 'داشبورد مدیریت',
+      engineerDashboard: 'داشبورد مهندسی',
+      loginSwitchUser: 'ورود / تغییر کاربر',
+      accessDenied: 'دسترسی مجاز نیست',
+      accessDeniedMessage: 'نقش فعلی ({{role}}) اجازه دسترسی به این بخش را ندارد.',
+      roleViewer: 'بیننده',
+      roleOperator: 'اپراتور',
+      roleEngineer: 'مهندس',
+      roleMaintenance: 'نگهداری و تعمیرات',
+    },
+    status: {
+      connected: 'متصل',
+      connecting: 'در حال اتصال...',
+      disconnected: 'قطع شده',
+      demoMode: 'حالت نمایشی',
+      simulatedData: 'داده شبیه‌سازی‌شده',
+      connectedSimulated: 'متصل (شبیه‌سازی‌شده)',
+    },
   },
   en: {
     common: {
@@ -126,13 +162,49 @@ const translations: Record<Language, Translations> = {
       password: 'Password',
       rememberMe: 'Remember Me',
     },
+    nav: {
+      appName: 'i-Drill',
+      tagline: 'Intelligent Drilling Control System',
+      display: 'Display',
+      gauge: 'Gauge',
+      sensor: 'SENSOR',
+      realTimeMonitoring: 'REAL_TIME_M',
+      checklist: 'Checklist',
+      alarmSystems: 'Alarm Systems',
+      control: 'Control',
+      graphAnalysis: 'Graph_Analysis',
+      analysis3d: '3D_Analysis_OP',
+      reporting: 'Reporting',
+      connection: 'Connection',
+      dataLoggers: 'Data Loggers',
+      databases: 'Databases',
+      pdm: 'PDM',
+      admin: 'Admin',
+      adminDashboard: 'Admin Dashboard',
+      engineerDashboard: 'Engineer Dashboard',
+      loginSwitchUser: 'Login / Switch User',
+      accessDenied: 'Access Denied',
+      accessDeniedMessage: 'Current role ({{role}}) does not have permission to view this section.',
+      roleViewer: 'Viewer',
+      roleOperator: 'Operator',
+      roleEngineer: 'Engineer',
+      roleMaintenance: 'Maintenance',
+    },
+    status: {
+      connected: 'Connected',
+      connecting: 'Connecting...',
+      disconnected: 'Disconnected',
+      demoMode: 'Demo Mode',
+      simulatedData: 'Simulated Data',
+      connectedSimulated: 'Connected (Simulated)',
+    },
   },
 };
 
 interface I18nContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: (key: string) => string;
+  t: (key: string, params?: Record<string, string | number>) => string;
   isRTL: boolean;
 }
 
@@ -155,10 +227,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return 'en';
   });
 
-  const t = (key: string): string => {
+  const t = (key: string, params?: Record<string, string | number>): string => {
     const keys = key.split('.');
     let value: any = translations[language];
-    
+
     for (const k of keys) {
       value = value?.[k];
       if (value === undefined) {
@@ -166,8 +238,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         return key;
       }
     }
-    
-    return typeof value === 'string' ? value : key;
+
+    if (typeof value !== 'string') {
+      return key;
+    }
+
+    if (!params) {
+      return value;
+    }
+
+    return value.replace(/\{\{(\w+)\}\}/g, (match, paramKey) =>
+      Object.prototype.hasOwnProperty.call(params, paramKey) ? String(params[paramKey]) : match
+    );
   };
 
   const handleSetLanguage = (lang: Language) => {

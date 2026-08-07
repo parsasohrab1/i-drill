@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { Activity, Zap, TrendingUp, AlertCircle, Thermometer, Gauge, Droplets, Wind, Eye } from 'lucide-react'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useAuth } from '@/context/AuthContext'
+import { useI18n } from '@/i18n'
 
 interface SensorData {
   timestamp: string
@@ -27,6 +28,9 @@ interface SensorData {
   hook_load?: number
   block_position?: number
   status: string
+  /** 'mock' when the backend itself is streaming synthetic data (e.g. Kafka
+   * unreachable) even though the WebSocket connection is up. */
+  source?: string
 }
 
 // Normal ranges for sensors
@@ -71,6 +75,7 @@ const getAnomalyStatus = (sensorKey: string, value: number | undefined): 'normal
 }
 
 export default function RealTimeMonitoring() {
+  const { t } = useI18n()
   const [rigId, setRigId] = useState('RIG_01')
   const [dataPoints, setDataPoints] = useState<SensorData[]>([])
   const [maxDataPoints] = useState(100) // Keep last 100 points for better visualization
@@ -196,6 +201,7 @@ export default function RealTimeMonitoring() {
       hook_load: payload.hook_load || 0,
       block_position: payload.block_position || 0,
       status: payload.status || 'normal',
+      source: payload.source,
     }
 
     setDataPoints((prev) => {
@@ -215,6 +221,13 @@ export default function RealTimeMonitoring() {
 
   // Get latest data point
   const latestData = dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : null
+
+  // True whenever what's on screen is not a real sensor reading, whether
+  // because the WebSocket itself is down (useMockData, generated locally)
+  // or because the backend is connected but streaming its own synthetic
+  // fallback (source: "mock", e.g. Kafka unreachable server-side).
+  const isBackendMock = latestData?.source === 'mock'
+  const isSimulated = useMockData || isBackendMock
 
   // Get anomaly list for latest data
   const anomalyList = useMemo(() => {
@@ -426,7 +439,9 @@ export default function RealTimeMonitoring() {
             <div
               className={`w-3 h-3 rounded-full ${
                 connectionStatus === 'connected'
-                  ? 'bg-green-500 animate-pulse'
+                  ? isBackendMock
+                    ? 'bg-amber-500 animate-pulse'
+                    : 'bg-green-500 animate-pulse'
                   : connectionStatus === 'connecting'
                   ? 'bg-yellow-500 animate-pulse'
                   : 'bg-red-500'
@@ -434,35 +449,66 @@ export default function RealTimeMonitoring() {
             />
             <span className="text-sm text-slate-600 dark:text-slate-300">
               {connectionStatus === 'connected'
-                ? 'Connected'
+                ? isBackendMock
+                  ? t('status.connectedSimulated')
+                  : t('status.connected')
                 : connectionStatus === 'connecting'
-                ? 'Connecting...'
+                ? t('status.connecting')
                 : useMockData
-                ? 'Demo Mode'
-                : 'Disconnected'}
+                ? t('status.demoMode')
+                : t('status.disconnected')}
             </span>
-            {useMockData && (
-              <span className="text-xs text-slate-400 dark:text-slate-500 ml-2">(Mock Data)</span>
+            {isSimulated && (
+              <span className="text-xs font-semibold text-amber-600 dark:text-amber-400 ms-2">
+                ({t('status.simulatedData')})
+              </span>
             )}
           </div>
         </div>
       </div>
 
+      {/* Simulated-data banner: impossible to miss, so nobody mistakes demo
+          readings (and the anomalies computed from them) for a live feed —
+          whether the frontend generated them because the socket is down, or
+          the backend itself is streaming a synthetic fallback (Kafka
+          unreachable) while the connection stays open. */}
+      {isSimulated && (
+        <div className="flex items-center gap-3 rounded-xl border-2 border-dashed border-amber-500 bg-amber-50 dark:bg-amber-900/20 px-4 py-3">
+          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+          <p className="text-sm text-amber-800 dark:text-amber-200">
+            <span className="font-bold uppercase tracking-wide">Simulated data</span>
+            {isBackendMock && !useMockData
+              ? ' — the server has no live sensor feed right now (data source unavailable), so'
+              : ' — the live connection is unavailable, so'}{' '}
+            all readings and anomalies below are randomly generated and do not reflect real rig
+            conditions.
+          </p>
+        </div>
+      )}
+
       {/* Anomaly Alert Banner */}
       {anomalyList.length > 0 && (
         <div className={`rounded-2xl border-2 p-6 shadow-lg ${
-          anomalyList.some(a => a.status === 'critical')
+          isSimulated
+            ? 'bg-slate-100 dark:bg-slate-800/40 border-dashed border-slate-400 dark:border-slate-600'
+            : anomalyList.some(a => a.status === 'critical')
             ? 'bg-red-50 dark:bg-red-900/20 border-red-500'
             : 'bg-amber-50 dark:bg-amber-900/20 border-amber-500'
         }`}>
           <div className="flex items-center gap-3 mb-4">
             <AlertCircle className={`w-6 h-6 ${
-              anomalyList.some(a => a.status === 'critical') ? 'text-red-500' : 'text-amber-500'
+              isSimulated
+                ? 'text-slate-500'
+                : anomalyList.some(a => a.status === 'critical') ? 'text-red-500' : 'text-amber-500'
             }`} />
             <h3 className={`text-lg font-semibold ${
-              anomalyList.some(a => a.status === 'critical') ? 'text-red-700 dark:text-red-300' : 'text-amber-700 dark:text-amber-300'
+              isSimulated
+                ? 'text-slate-600 dark:text-slate-300'
+                : anomalyList.some(a => a.status === 'critical') ? 'text-red-700 dark:text-red-300' : 'text-amber-700 dark:text-amber-300'
             }`}>
-              {anomalyList.some(a => a.status === 'critical') ? 'Critical Anomalies Detected' : 'Warning: Anomalies Detected'}
+              {isSimulated
+                ? '(Simulated) Anomalies in Demo Data'
+                : anomalyList.some(a => a.status === 'critical') ? 'Critical Anomalies Detected' : 'Warning: Anomalies Detected'}
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">

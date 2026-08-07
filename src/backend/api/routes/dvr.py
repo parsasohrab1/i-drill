@@ -1,8 +1,9 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from typing import Optional
 import io
 
+from api.dependencies import get_current_active_user
 from api.models.schemas import (
     DVRProcessRequest,
     DVRProcessResponse,
@@ -18,7 +19,7 @@ from api.models.schemas import (
 )
 from services.dvr_service import dvr_service
 
-router = APIRouter(prefix="/dvr", tags=["dvr"])
+router = APIRouter(prefix="/dvr", tags=["dvr"], dependencies=[Depends(get_current_active_user)])
 
 
 @router.post("/process", response_model=DVRProcessResponse)
