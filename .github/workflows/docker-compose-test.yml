@@ -38,6 +38,9 @@ jobs:
           timeout 60 bash -c 'until docker compose exec -T postgres pg_isready -U drill_user; do sleep 2; done'
           timeout 60 bash -c 'until docker compose exec -T redis redis-cli ping; do sleep 2; done'
           timeout 60 bash -c 'until docker compose exec -T kafka kafka-broker-api-versions --bootstrap-server localhost:9092; do sleep 2; done'
+          # MLflow depends on Postgres being healthy first and initializes its
+          # backend-store schema on startup, so it's slower than the others.
+          timeout 90 bash -c 'until curl -sf http://localhost:5000/health; do sleep 3; done'
       
       - name: Run health checks
         run: |
