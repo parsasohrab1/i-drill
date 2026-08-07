@@ -10,6 +10,8 @@ import {
   Database,
   Server,
   Gauge,
+  Wrench,
+  Cpu,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -20,7 +22,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts'
-import { sensorDataApi, healthApi, maintenanceApi } from '@/services/api'
+import { sensorDataApi, healthApi, maintenanceApi, predictionsApi, optimizationApi } from '@/services/api'
 import SystemStatusBar from '@/components/System/SystemStatusBar'
 import { Loading, Card } from '@/components/UI'
 
@@ -101,6 +103,33 @@ export default function AdminDashboard() {
     },
     retry: 0,
     staleTime: 20000,
+  })
+
+  // RUL predictions and RL optimization output both exist and work on the
+  // backend but were previously never surfaced anywhere in the dashboard —
+  // an operator had to know to visit a separate page. Both queries fail
+  // gracefully (the card shows the real "unavailable" reason from the API
+  // rather than hiding the section or faking data).
+  const rulQuery = useQuery({
+    queryKey: ['admin-rul', 'RIG_01'],
+    queryFn: async () => {
+      const res = await predictionsApi.predictRULAuto('RIG_01', 24, 'lstm')
+      return res.data
+    },
+    refetchInterval: 5 * 60000,
+    retry: 0,
+    staleTime: 60000,
+  })
+
+  const optimizationQuery = useQuery({
+    queryKey: ['admin-optimization', 'RIG_01'],
+    queryFn: async () => {
+      const res = await optimizationApi.getSummary('RIG_01')
+      return res.data
+    },
+    refetchInterval: 60000,
+    retry: 0,
+    staleTime: 30000,
   })
 
   const analytics = analyticsQuery.data || MOCK_ANALYTICS
@@ -295,6 +324,122 @@ export default function AdminDashboard() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+              </Card.Content>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card padding="md">
+              <Card.Header
+                title={
+                  <div className="flex items-center gap-2">
+                    <Wrench className="w-5 h-5 text-cyan-500" />
+                    Remaining Useful Life (RUL)
+                  </div>
+                }
+              />
+              <Card.Content>
+                {rulQuery.isLoading ? (
+                  <Loading.Skeleton height={60} />
+                ) : rulQuery.isError || !rulQuery.data?.success ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-4 text-sm text-slate-500 text-center">
+                    {rulQuery.isError
+                      ? 'RUL prediction unavailable — could not reach the predictions API.'
+                      : rulQuery.data?.message || 'No RUL prediction available for RIG_01 right now.'}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {(rulQuery.data.predictions ?? []).slice(0, 4).map((p: any, i: number) => (
+                      <div
+                        key={`${p.component}-${i}`}
+                        className="flex items-center justify-between p-3 rounded-lg bg-slate-100 dark:bg-slate-800"
+                      >
+                        <div>
+                          <div className="font-medium text-slate-700 dark:text-slate-300 capitalize">
+                            {p.component}
+                          </div>
+                          {p.recommendation && (
+                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                              {p.recommendation}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm font-semibold">
+                            {Number(p.predicted_rul).toFixed(0)} h
+                          </div>
+                          <div className="text-xs text-slate-400">
+                            {Math.round(Number(p.confidence) * 100)}% confidence
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card.Content>
+            </Card>
+
+            <Card padding="md">
+              <Card.Header
+                title={
+                  <div className="flex items-center gap-2">
+                    <Cpu className="w-5 h-5 text-cyan-500" />
+                    RL Optimization
+                  </div>
+                }
+              />
+              <Card.Content>
+                {optimizationQuery.isLoading ? (
+                  <Loading.Skeleton height={60} />
+                ) : optimizationQuery.isError ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-4 text-sm text-slate-500 text-center">
+                    Optimization data unavailable — could not reach the optimization API.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {optimizationQuery.data?.metrics ? (
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+                          <div className="text-lg font-bold">
+                            {Number(optimizationQuery.data.metrics.rop_efficiency?.current ?? 0).toFixed(1)}%
+                          </div>
+                          <div className="text-[11px] text-slate-500">ROP Efficiency</div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+                          <div className="text-lg font-bold">
+                            {Number(optimizationQuery.data.metrics.energy_efficiency?.current ?? 0).toFixed(1)}
+                          </div>
+                          <div className="text-[11px] text-slate-500">Energy Efficiency</div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+                          <div className="text-lg font-bold">
+                            {Number(optimizationQuery.data.metrics.drilling_efficiency_index?.current ?? 0).toFixed(1)}
+                          </div>
+                          <div className="text-[11px] text-slate-500">Drilling Efficiency</div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-3 text-sm text-slate-500 text-center">
+                        No live performance metrics for RIG_01 right now.
+                      </div>
+                    )}
+
+                    <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-800">
+                      <div className="text-xs font-semibold text-slate-500 mb-1">RL Recommendation</div>
+                      {optimizationQuery.data?.rl_recommendation ? (
+                        <p className="text-sm text-slate-700 dark:text-slate-300">
+                          {typeof optimizationQuery.data.rl_recommendation === 'string'
+                            ? optimizationQuery.data.rl_recommendation
+                            : JSON.stringify(optimizationQuery.data.rl_recommendation)}
+                        </p>
+                      ) : (
+                        <p className="text-sm text-slate-500">
+                          No RL model is currently loaded for RIG_01.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
               </Card.Content>

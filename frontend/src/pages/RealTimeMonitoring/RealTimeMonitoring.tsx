@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { Activity, Zap, TrendingUp, AlertCircle, Thermometer, Gauge, Droplets, Wind, Eye } from 'lucide-react'
+import { Activity, Zap, TrendingUp, AlertCircle, Thermometer, Gauge, Droplets, Wind, Eye, Vibrate, Waves } from 'lucide-react'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useAuth } from '@/context/AuthContext'
 import { useI18n } from '@/i18n'
@@ -27,6 +27,9 @@ interface SensorData {
   flow_out?: number
   hook_load?: number
   block_position?: number
+  /** Axial/torsional vibration, g. Backend field is named `vibration` on
+   * real records and `vibration_level` on the mock stream. */
+  vibration?: number
   status: string
   /** 'mock' when the backend itself is streaming synthetic data (e.g. Kafka
    * unreachable) even though the WebSocket connection is up. */
@@ -59,7 +62,14 @@ const SENSOR_RANGES: Record<string, SensorRange> = {
   flow_in: { min: 600, max: 700, unit: 'gpm' },
   flow_out: { min: 590, max: 690, unit: 'gpm' },
   hook_load: { min: 120000, max: 135000, unit: 'lbs' },
+  vibration: { min: 2, max: 3, unit: 'g' },
 }
+
+// A sustained excess of flow out over flow in is a classic kick (fluid/gas
+// influx) signature, so it's tracked separately from the single-sensor
+// deviation checks above.
+const KICK_FLOW_DELTA_WARNING_GPM = 8
+const KICK_FLOW_DELTA_CRITICAL_GPM = 15
 
 // Get anomaly status for a sensor
 const getAnomalyStatus = (sensorKey: string, value: number | undefined): 'normal' | 'warning' | 'critical' => {
@@ -122,6 +132,15 @@ export default function RealTimeMonitoring() {
     const motorTempAnomaly = Math.random() < 0.12 // 12% chance of high motor temp
     const pumpPressureAnomaly = Math.random() < 0.18 // 18% chance of high pump pressure
     const flowAnomaly = Math.random() < 0.1 // 10% chance of flow anomaly
+    const vibrationAnomaly = Math.random() < 0.12 // 12% chance of elevated stick-slip vibration
+    const kickAnomaly = Math.random() < 0.08 // 8% chance of a kick signature (flow_out > flow_in)
+
+    const flowIn = flowAnomaly ? (Math.random() < 0.5 ? 550 : 750) : 650 * randomVariation()
+    const flowOut = kickAnomaly
+      ? flowIn + 12 + Math.random() * 15 // sustained excess flow out: influx signature
+      : flowAnomaly
+      ? (Math.random() < 0.5 ? 540 : 740)
+      : 645 * randomVariation()
 
     return {
       timestamp: now.toISOString(),
@@ -141,10 +160,11 @@ export default function RealTimeMonitoring() {
       annulus_pressure: 2500 * randomVariation(),
       standpipe_pressure: 3000 * randomVariation(),
       casing_pressure: 2400 * randomVariation(),
-      flow_in: flowAnomaly ? (Math.random() < 0.5 ? 550 : 750) : 650 * randomVariation(),
-      flow_out: flowAnomaly ? (Math.random() < 0.5 ? 540 : 740) : 645 * randomVariation(),
+      flow_in: flowIn,
+      flow_out: flowOut,
       hook_load: 125000 + Math.random() * 5000, // 125k-130k lbs
       block_position: 500 + Math.sin(Date.now() / 5000) * 5, // Variable position
+      vibration: vibrationAnomaly ? 3.5 + Math.random() * 1.5 : 2.3 + Math.random() * 0.4,
       status: shouldHaveAnomaly ? 'anomaly' : 'normal'
     }
   }
@@ -200,6 +220,7 @@ export default function RealTimeMonitoring() {
       flow_out: payload.flow_out || 0,
       hook_load: payload.hook_load || 0,
       block_position: payload.block_position || 0,
+      vibration: payload.vibration ?? payload.vibration_level,
       status: payload.status || 'normal',
       source: payload.source,
     }
@@ -253,6 +274,7 @@ export default function RealTimeMonitoring() {
       { key: 'flow_in', value: latestData.flow_in },
       { key: 'flow_out', value: latestData.flow_out },
       { key: 'hook_load', value: latestData.hook_load },
+      { key: 'vibration', value: latestData.vibration },
     ]
 
     sensors.forEach(({ key, value }) => {
@@ -270,7 +292,27 @@ export default function RealTimeMonitoring() {
       }
     })
 
+    // Kick / well-control check: a sustained excess of flow out over flow in
+    // is a fluid or gas influx signature and isn't captured by any single
+    // sensor's own threshold, so it's evaluated as its own derived check.
+    if (latestData.flow_in !== undefined && latestData.flow_out !== undefined) {
+      const flowDelta = latestData.flow_out - latestData.flow_in
+      if (flowDelta >= KICK_FLOW_DELTA_CRITICAL_GPM) {
+        anomalies.unshift({ sensor: 'Kick Indicator (Flow Out − In)', value: flowDelta, unit: 'gpm', status: 'critical' })
+      } else if (flowDelta >= KICK_FLOW_DELTA_WARNING_GPM) {
+        anomalies.unshift({ sensor: 'Kick Indicator (Flow Out − In)', value: flowDelta, unit: 'gpm', status: 'warning' })
+      }
+    }
+
     return anomalies.sort((a, b) => (b.status === 'critical' ? 1 : 0) - (a.status === 'critical' ? 1 : 0))
+  }, [latestData])
+
+  const kickStatus = useMemo<'normal' | 'warning' | 'critical'>(() => {
+    if (latestData?.flow_in === undefined || latestData?.flow_out === undefined) return 'normal'
+    const flowDelta = latestData.flow_out - latestData.flow_in
+    if (flowDelta >= KICK_FLOW_DELTA_CRITICAL_GPM) return 'critical'
+    if (flowDelta >= KICK_FLOW_DELTA_WARNING_GPM) return 'warning'
+    return 'normal'
   }, [latestData])
 
   // Main stats cards with anomaly detection
@@ -302,6 +344,23 @@ export default function RealTimeMonitoring() {
       icon: Activity,
       color: 'bg-purple-500',
       anomalyStatus: latestData ? getAnomalyStatus('rop', latestData.rop) : 'normal' as const,
+    },
+    {
+      label: 'Vibration (Stick-Slip)',
+      value: latestData?.vibration !== undefined ? `${latestData.vibration.toFixed(2)} g` : '--',
+      icon: Vibrate,
+      color: 'bg-orange-500',
+      anomalyStatus: latestData ? getAnomalyStatus('vibration', latestData.vibration) : 'normal' as const,
+    },
+    {
+      label: 'Kick Indicator (Out − In)',
+      value:
+        latestData?.flow_in !== undefined && latestData?.flow_out !== undefined
+          ? `${(latestData.flow_out - latestData.flow_in).toFixed(1)} gpm`
+          : '--',
+      icon: Waves,
+      color: 'bg-rose-500',
+      anomalyStatus: kickStatus,
     },
   ]
 

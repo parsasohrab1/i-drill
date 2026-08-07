@@ -164,6 +164,11 @@ export const rlApi = {
   getPolicyStatus: () => api.get('/rl/policy/status'),
 }
 
+// Real-time RL Optimization API
+export const optimizationApi = {
+  getSummary: (rigId: string) => api.get(`/optimization/realtime/summary/${rigId}`),
+}
+
 // DVR API
 export const dvrApi = {
   processRecord: (record: any) => api.post('/dvr/process', { record }),
