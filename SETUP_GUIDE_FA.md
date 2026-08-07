@@ -1,161 +1,114 @@
-# 🚀 راهنمای راه‌اندازی کامل i-Drill
+# راهنمای راه‌اندازی i-Drill
 
-## ✅ موارد نصب شده
+این تنها راهنمای رسمی و به‌روز راه‌اندازی i-Drill به زبان فارسی است. این سند
+جایگزین نسخه‌های قبلی هم‌پوشان (`START_HERE_FA.md` و `QUICK_START_FA.md`) شده
+که اطلاعات ناهم‌خوان (پورت‌های متفاوت، مسیرهای مطلق مخصوص یک سیستم ویندوزی
+خاص) داشتند. برای راهنمای انگلیسی و جزئیات بیشتر به `SETUP.md` مراجعه کنید.
 
-1. ✅ **Node.js v24.11.0** و **npm v11.6.1**
-2. ✅ **وابستگی‌های فرانت‌اند** (395 پکیج npm)
-3. ✅ **وابستگی‌های بک‌اند Python** (FastAPI, uvicorn, و غیره)
-4. ✅ **Docker Desktop** (نصب شده اما نیاز به تنظیمات)
+## پیش‌نیازها
 
----
+- **Python 3.12+**
+- **Node.js 18+** و npm
+- **PostgreSQL 12+**
+- **Docker و Docker Compose** (اختیاری، اما ساده‌ترین راه برای بالا آوردن
+  همزمان Postgres/Redis/Kafka/MLflow — نگاه کنید به `docker-compose.yml`)
 
-## ⚠️ مشکلات و راه‌حل‌ها
+## راه‌اندازی سریع (با Docker Compose)
 
-### مشکل ۱: پورت‌های پیش‌فرض اشغال است
-
-ممکن است پورت 8001 (بک‌اند) یا 5173 (فرانت‌اند) توسط برنامه دیگری اشغال شده باشد. برای حل:
-
-**گزینه ۱: متوقف کردن برنامه اشغال‌کننده**
-```powershell
-# پیدا کردن Process ID (برای بک‌اند)
-netstat -ano | findstr :8001
-
-# متوقف کردن (به Administrator نیاز دارد)
-Stop-Process -Id [PID] -Force
-```
-
-**گزینه ۲: استفاده از پورت دیگر**
-اگر نمی‌توانید برنامه را متوقف کنید، سرویس‌ها را روی پورت‌های جایگزین اجرا کنید:
-```powershell
-cd src/backend
-python -m uvicorn app:app --host 0.0.0.0 --port 8002
-```
-و برای فرانت‌اند:
-```powershell
-cd frontend
-npm run dev -- --host 0.0.0.0 --port 5175
-```
-
-سپس مقدار `VITE_API_URL` یا تنظیمات مشابه را در فرانت‌اند متناسب با پورت جدید به‌روزرسانی کنید.
-
-### مشکل ۲: Docker Desktop نیاز به تنظیمات
-
-Docker Desktop نصب شده اما برای اجرای کامل نیاز دارد:
-
-1. **فعال‌سازی WSL2** (Windows Subsystem for Linux 2)
-2. **فعال‌سازی Virtualization** در BIOS
-3. **Restart سیستم** (توصیه می‌شود)
-
-**راه‌اندازی Docker پس از تنظیمات:**
-```powershell
-# راه‌اندازی Docker Desktop (manually از Start Menu)
-# سپس بررسی:
-docker ps
-
-# راه‌اندازی Kafka و Zookeeper
-cd [project-root]
+```bash
+git clone https://github.com/Ai-ithub/i-drill.git
+cd i-drill
 docker-compose up -d
 ```
 
----
+سپس در مرورگر باز کنید:
 
-## 🎯 راه‌اندازی سریع (بدون Docker - برای تست UI)
+- **داشبورد (Frontend):** http://localhost:3001
+- **API بک‌اند:** http://localhost:8001
+- **مستندات API (Swagger):** http://localhost:8001/docs
 
-### ۱. راه‌اندازی فرانت‌اند
+## راه‌اندازی دستی
 
-```powershell
-cd frontend
-npm run dev -- --host 0.0.0.0 --port 5173
-```
+برای توسعه فعال (با hot reload) از این روش استفاده کنید؛ سرویس‌های زیرساخت
+(Postgres/Kafka) را می‌توانید با Docker Compose یا به‌صورت محلی بالا بیاورید.
 
-فرانت‌اند روی `http://localhost:5173` اجرا می‌شود (در صورت نیاز می‌توانید پورت را تغییر دهید).
+### بک‌اند
 
-### ۲. راه‌اندازی بک‌اند
-
-**ابتدا پورت 8001 را آزاد کنید** (یا از پورت دیگری استفاده کنید):
-
-```powershell
+```bash
+pip install -r requirements/backend.txt
+pip install -r requirements/dev.txt   # اختیاری: ابزارهای pytest/ruff
 cd src/backend
-python -m uvicorn app:app --host 0.0.0.0 --port 8001 --reload
+python setup_backend.py               # فقط بار اول: ساخت جداول و داده نمونه
+python start_server.py                # یا: uvicorn app:app --reload --port 8001
 ```
 
-بک‌اند روی `http://localhost:8001` اجرا می‌شود.
+> برای ابزارهای تحقیقاتی RL/ML (PyTorch، TensorBoard و غیره)، علاوه بر پکیج‌های
+> بک‌اند، `requirements/ml.txt` را هم نصب کنید.
 
-### ۳. بررسی کارکرد
-
-- **بک‌اند:** http://localhost:8001/docs (Swagger UI)
-- **فرانت‌اند:** http://localhost:5173
-- **Health Check:** http://localhost:8001/api/v1/health
-
----
-
-## 🔧 راه‌اندازی کامل (با Docker - برای تولید)
-
-### ۱. تنظیم Docker Desktop
-
-1. Docker Desktop را از Start Menu باز کنید
-2. اگر خطا داد، WSL2 را نصب کنید:
-   ```powershell
-   wsl --install
-   ```
-3. سیستم را Restart کنید
-
-### ۲. راه‌اندازی Docker Services
-
-```powershell
-cd [project-root]
-docker-compose up -d
+بک‌اند به متغیر محیطی `SECRET_KEY` نیاز دارد — به `.env.example` در ریشهٔ
+پروژه مراجعه کنید یا با دستور زیر یکی بسازید:
+```bash
+python src/backend/scripts/generate_secret_key.py
 ```
 
-این دستور سرویس‌های زیر را راه‌اندازی می‌کند:
-- Zookeeper (2181)
-- Kafka (9092/29092) با health-check
-- PostgreSQL (5432) با کاربر `drill_user` و گذرواژه `drill_password`
-- FastAPI (8001) با Rate Limit و متغیرهای محیطی توسعه
-- Producer (برای تولید داده)
-- Consumer (برای مصرف داده)
+### فرانت‌اند
 
-### ۳. راه‌اندازی بک‌اند و فرانت‌اند
-
-```powershell
+```bash
 cd frontend
+npm install
 npm run dev
 ```
 
-سرویس FastAPI داخل Docker روی پورت 8001 اجرا می‌شود؛ فرانت‌اند را مطابق مرحله‌ی قبل اجرا کنید یا با پورت دلخواه (مثلاً 5173/5175) بالا بیاورید.
+سرور توسعهٔ Vite روی **پورت 3001** اجرا می‌شود (طبق تنظیم واقعی در
+`frontend/vite.config.ts`).
 
----
+## آدرس‌های دسترسی
 
-## 📝 نکات مهم
+| صفحه | آدرس |
+|------|------|
+| پایش لحظه‌ای (صفحهٔ اصلی) | `http://localhost:3001/` |
+| داشبورد مدیریت | `http://localhost:3001/dashboard` |
+| داشبورد مهندسی | `http://localhost:3001/engineer` |
+| داده‌های تاریخی | `http://localhost:3001/historical` |
+| پیش‌بینی‌ها | `http://localhost:3001/predictions` |
+| تعمیر و نگهداری | `http://localhost:3001/maintenance` |
+| گزارش‌گیری | `http://localhost:3001/reporting` |
+| مستندات API (Swagger) | `http://localhost:8001/docs` |
+| بررسی سلامت سرویس | `http://localhost:8001/health` |
 
-1. **برای اجرای کامل با داده‌های واقعی:**
-   - Docker Desktop باید فعال باشد
-   - Kafka و Zookeeper باید در حال اجرا باشند
-   - Database (PostgreSQL) باید راه‌اندازی شود
+## عیب‌یابی سریع
 
-2. **برای تست UI بدون داده:**
-   - فقط بک‌اند و فرانت‌اند را اجرا کنید
-   - برخی ویژگی‌ها (مانند WebSocket) ممکن است کار نکنند
+**خطای `ERR_CONNECTION_REFUSED` در مرورگر**
+فرانت‌اند یا بک‌اند در حال اجرا نیست. مطمئن شوید `npm run dev` در پوشهٔ
+`frontend` و `python start_server.py` (یا `uvicorn`) در پوشهٔ `src/backend`
+در حال اجرا هستند.
 
-3. **مشکلات رایج:**
-   - **Import Error:** مطمئن شوید همه dependencies نصب شده‌اند
-   - **Port Already in Use:** پورت را تغییر دهید یا برنامه اشغال‌کننده را متوقف کنید (به ویژه 8001 و 5173)
-   - **Docker Not Starting:** WSL2 و Virtualization را فعال کنید
+**پورت اشغال است**
+```powershell
+netstat -ano | findstr ":8001"
+taskkill /PID <PID> /F
+```
 
----
+**اتصال به دیتابیس برقرار نمی‌شود**
+از اجرا بودن PostgreSQL و صحت `DATABASE_URL` (یا متغیرهای `DB_*`) در فایل
+`.env` مطمئن شوید. در صورت مواجهه با خطای عدم تطابق رمز عبور، به
+`FIX_DB_PASSWORD.md` مراجعه کنید.
 
-## 🆘 کمک بیشتر
+**خطای `SECRET_KEY` هنگام اجرا**
+بک‌اند بدون یک `SECRET_KEY` صریح و غیر پیش‌فرض اجرا نمی‌شود (این رفتار عمدی
+است — به `SECRET_KEY_SECURITY_FIX.md` مراجعه کنید). با دستور زیر یکی بسازید:
+```bash
+python src/backend/scripts/generate_secret_key.py
+```
 
-- مستندات API: `src/backend/API_README.md`
-- راهنمای سریع: `src/backend/QUICKSTART.md`
-- مستندات فرانت‌اند: `frontend/README.md`
+**خطای Module Not Found یا `node_modules` خراب**
+```bash
+cd frontend
+rm -rf node_modules package-lock.json
+npm install
+```
 
----
+## مطالعهٔ بیشتر
 
-**وضعیت فعلی:**
-- ✅ Node.js و npm نصب شده
-- ✅ وابستگی‌های فرانت‌اند نصب شده
-- ✅ وابستگی‌های بک‌اند نصب شده
-- ✅ Docker Desktop نصب شده (نیاز به تنظیمات)
-- ⚠️ پورت 8000 اشغال است (نیاز به آزادسازی)
-- ⚠️ Docker Services نیاز به راه‌اندازی دارند
+- [`DASHBOARD_COMPLETE_GUIDE_FA.md`](DASHBOARD_COMPLETE_GUIDE_FA.md) — تور کامل صفحات داشبورد
+- [`SETUP.md`](SETUP.md) — نسخهٔ انگلیسی این راهنما با جزئیات بیشتر (شامل اجرای مستقل Producer/Consumer)

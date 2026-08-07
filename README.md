@@ -54,9 +54,9 @@ i-Drill is a comprehensive intelligent drilling automation platform that combine
 ### 📚 Documentation
 
 **For complete setup guides, please refer to:**
-- 📖 **[Complete Dashboard Guide (Persian)](DASHBOARD_COMPLETE_GUIDE_FA.md)** - راهنمای کامل فارسی
-- ⚡ **[Quick Start Guide](DASHBOARD_QUICK_START.md)** - راهنمای سریع
-- 🌐 **[Setup Guide (English)](DASHBOARD_SETUP_EN.md)** - English setup guide
+- 🌐 **[Setup Guide (English)](SETUP.md)** - the canonical setup guide
+- 📖 **[راهنمای راه‌اندازی (فارسی)](SETUP_GUIDE_FA.md)** - راهنمای رسمی فارسی
+- 📖 **[Complete Dashboard Guide (Persian)](DASHBOARD_COMPLETE_GUIDE_FA.md)** - تور کامل صفحات داشبورد
 
 ### Prerequisites
 
@@ -78,7 +78,7 @@ i-Drill is a comprehensive intelligent drilling automation platform that combine
    ```
 
 3. **Access the application**:
-   - Frontend: http://localhost:3001 (or 3000)
+   - Frontend: http://localhost:3001
    - Backend API: http://localhost:8001
    - API Docs: http://localhost:8001/docs
 
@@ -141,7 +141,7 @@ npm run dev
 - **Monitoring**: Prometheus, Grafana
 
 ### Frontend
-- **Framework**: React 18 + TypeScript
+- **Framework**: React 19 + TypeScript
 - **Build Tool**: Vite
 - **Styling**: TailwindCSS
 - **Charts**: Recharts
@@ -156,8 +156,9 @@ npm run dev
 
 ## 📖 Documentation
 
-- [Critical Setup Guide](src/backend/CRITICAL_SETUP_GUIDE.md) - Backend setup instructions
-- [Start Here (فارسی)](START_HERE_FA.md) - Persian getting started guide
+- [Setup Guide](SETUP.md) - canonical setup instructions (English)
+- [راهنمای راه‌اندازی (فارسی)](SETUP_GUIDE_FA.md) - Persian setup guide
+- [Critical Setup Guide](src/backend/CRITICAL_SETUP_GUIDE.md) - Backend-specific setup notes
 - [API Documentation](http://localhost:8001/docs) - Interactive API docs (when running)
 
 ## 🎨 Features in Detail

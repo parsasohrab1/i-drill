@@ -1,243 +1,169 @@
-# Drilling Data Processing System - Setup Guide
+# i-Drill Setup Guide
 
-## Overview
-This system processes real-time drilling sensor data using Kafka for streaming, PostgreSQL for storage, and includes DVR (Data Validation and Reconciliation) capabilities along with predictive maintenance features.
+This is the single canonical setup guide for i-Drill. It replaces the
+previously overlapping `DASHBOARD_QUICK_START.md`, `DASHBOARD_SETUP_EN.md`,
+and `START_HERE_FA.md` (Persian speakers: see `SETUP_GUIDE_FA.md`), which
+had drifted out of sync with each other (conflicting frontend port numbers,
+hardcoded developer-machine paths, etc.). If you're looking for one of
+those files, this is where the content moved.
 
 ## Prerequisites
 
-### Software Requirements
-- Python 3.12 or higher (required: 3.12+)
-- PostgreSQL 12 or higher
-- Apache Kafka 2.8 or higher
+- **Python 3.12+**
+- **Node.js 18+** and npm
+- **PostgreSQL 12+**
+- **Docker & Docker Compose** (optional, but the easiest way to get
+  Postgres/Redis/Kafka/MLflow running together — see `docker-compose.yml`)
 - Git
 
-### System Requirements
-- Minimum 4GB RAM
-- 10GB free disk space
-- Network connectivity for Kafka and database
+## Quick Start (Docker Compose)
 
-## Installation Steps
-
-### 1. Clone the Repository
-```bash
-git clone <repository-url>
-cd i-drill
-```
-
-### 2. Create Virtual Environment
-```bash
-python -m venv drilling_env
-# On Windows:
-drilling_env\Scripts\activate
-# On Linux/Mac:
-source drilling_env/bin/activate
-```
-
-### 3. Install Dependencies
-Choose the install that matches your workflow:
-
-- **Full stack (backend + ML/RL tooling):**
-  ```bash
-  pip install -r requirements.txt
-  ```
-- **Backend service only:**
-  ```bash
-  pip install -r src/backend/requirements_backend.txt
-  ```
-- **ML/RUL experimentation only:**
-  ```bash
-  pip install -r requirements/ml.txt
-  ```
-
-### 4. Setup PostgreSQL Database
-1. Install PostgreSQL and create a database:
-```sql
-CREATE DATABASE drilling_data;
-CREATE USER drilling_user WITH PASSWORD 'your_password';
-GRANT ALL PRIVILEGES ON DATABASE drilling_data TO drilling_user;
-```
-
-2. The system will automatically create the required tables on first run.
-
-### 5. Setup Apache Kafka
-1. Download and start Kafka:
-```bash
-# Start Zookeeper
-bin/zookeeper-server-start.sh config/zookeeper.properties
-
-# Start Kafka Server
-bin/kafka-server-start.sh config/server.properties
-
-# Create topic
-bin/kafka-topics.sh --create --topic drilling-data --bootstrap-server localhost:9092 --partitions 1 --replication-factor 1
-```
-
-### 6. Configure Environment Variables
-1. Copy the example environment file:
-```bash
-cp .env.example .env
-```
-
-2. Edit `.env` file with your configurations:
-```
-DB_PASSWORD=your_database_password
-KAFKA_BOOTSTRAP_SERVERS=localhost:9092
-LOG_LEVEL=INFO
-ENVIRONMENT=development
-```
-
-### 7. Update Configuration
-Edit `config.yaml` to match your environment:
-```yaml
-kafka:
-  bootstrap_servers: "localhost:9092"
-  topic: "drilling-data"
-  
+The fastest path to a fully working stack, including Kafka and the
 database:
-  host: "localhost"
-  port: 5432
-  database: "drilling_data"
-  user: "drilling_user"
-  # password loaded from environment variable
-  
-logging:
-  level: "INFO"
+
+```bash
+git clone https://github.com/Ai-ithub/i-drill.git
+cd i-drill
+docker-compose up -d
 ```
 
-## Running the System
+Then open:
 
-### Option 1: Run Complete System
+- **Frontend:** http://localhost:3001
+- **Backend API:** http://localhost:8001
+- **API docs (Swagger):** http://localhost:8001/docs
+
+## Manual Setup
+
+Use this when you want to run the backend and/or frontend directly (e.g.
+for active development with hot reload), against services started however
+you like (Docker Compose for just the infra, or your own local
+Postgres/Kafka).
+
+### Backend
+
+```bash
+pip install -r requirements/backend.txt
+pip install -r requirements/dev.txt   # optional: pytest/ruff tooling
+cd src/backend
+python setup_backend.py               # first run only: creates tables, seeds sample data
+python start_server.py                # or: uvicorn app:app --reload --port 8001
+```
+
+> Need the RL/ML research toolchain (PyTorch, TensorBoard, etc.)? Install
+> `requirements/ml.txt` alongside the backend stack.
+
+The backend requires a `SECRET_KEY` environment variable — see
+`.env.example` at the repo root, or generate one with
+`python src/backend/scripts/generate_secret_key.py`.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The Vite dev server runs on **port 3001** (see `frontend/vite.config.ts`).
+
+### Standalone Kafka producer/consumer (legacy data pipeline)
+
+Separately from the FastAPI backend above, `src/backend/Producer.py` and
+`src/backend/Consumer.py` are a lower-level pair of scripts that write
+simulated sensor readings straight to Kafka and consume/store them via
+`database_manager.py` and `config_loader.py`, without going through the
+API server at all. Useful for testing the DVR (`src/processing/`) pipeline
+in isolation:
+
 ```bash
 cd src/backend
-python main.py
-```
-This starts both Producer and Consumer in separate threads.
-
-### Option 2: Run Components Separately
-
-#### Start Producer (Data Generation)
-```bash
-cd src/backend
-python Producer.py
+python Producer.py     # generates & publishes simulated readings
+python Consumer.py     # consumes, runs DVR processing, writes to Postgres
 ```
 
-#### Start Consumer (Data Processing)
-```bash
-cd src/backend
-python Consumer.py
-```
+Both read Kafka/Postgres connection settings from `config/kafka_config.yaml`
+and the environment variables in `.env` (see `.env.example`).
 
-## System Components
+## Access URLs
 
-### Producer (`Producer.py`)
-- Generates simulated drilling sensor data
-- Sends data to Kafka topic
-- Configurable simulation parameters
-
-### Consumer (`Consumer.py`)
-- Consumes data from Kafka
-- Processes data through DVR system
-- Stores processed data to PostgreSQL
-
-### DVR System (`src/processing/`)
-- **dvr_controller.py**: Main processing logic
-- **dvr_stats.py**: Statistical analysis and anomaly detection
-- **dvr_reconciliation.py**: Data reconciliation and database storage
-
-### Database Manager (`database_manager.py`)
-- Handles PostgreSQL connections
-- Manages sensor data storage
-- Provides data retrieval methods
-
-### Configuration (`config_loader.py`)
-- Loads configuration from YAML and environment variables
-- Provides centralized configuration management
-
-## Monitoring and Logs
-
-### Log Files
-Logs are written to console with configurable levels:
-- INFO: General system information
-- WARNING: Non-critical issues
-- ERROR: Critical errors requiring attention
-
-### Database Monitoring
-Check data insertion:
-```sql
-SELECT COUNT(*) FROM sensor_data;
-SELECT * FROM sensor_data ORDER BY timestamp DESC LIMIT 10;
-```
-
-### Kafka Monitoring
-Check topic messages:
-```bash
-bin/kafka-console-consumer.sh --topic drilling-data --from-beginning --bootstrap-server localhost:9092
-```
+| Page | URL |
+|------|-----|
+| Real-Time Monitoring (home) | `http://localhost:3001/` |
+| Admin Dashboard | `http://localhost:3001/dashboard` |
+| Engineer Dashboard | `http://localhost:3001/engineer` |
+| Historical Data | `http://localhost:3001/historical` |
+| Predictions | `http://localhost:3001/predictions` |
+| Maintenance | `http://localhost:3001/maintenance` |
+| Reporting | `http://localhost:3001/reporting` |
+| API docs (Swagger) | `http://localhost:8001/docs` |
+| API docs (ReDoc) | `http://localhost:8001/redoc` |
+| Health check | `http://localhost:8001/health` |
 
 ## Troubleshooting
 
-### Common Issues
+**`ERR_CONNECTION_REFUSED` in the browser**
+The frontend or backend isn't running. Confirm `npm run dev` is running in
+`frontend/` and `python start_server.py` (or `uvicorn`) is running in
+`src/backend/`.
 
-1. **Kafka Connection Error**
-   - Ensure Kafka is running
-   - Check `bootstrap_servers` configuration
-   - Verify topic exists
+**Port already in use**
 
-2. **Database Connection Error**
-   - Verify PostgreSQL is running
-   - Check database credentials in `.env`
-   - Ensure database and user exist
+```bash
+# Linux/macOS
+lsof -i :8001   # or :3001
+kill <PID>
 
-3. **Import Errors**
-   - Activate virtual environment
-   - Install all requirements: `pip install -r requirements.txt`
-   - Check Python path
+# Windows (PowerShell)
+netstat -ano | findstr ":8001"
+taskkill /PID <PID> /F
+```
 
-4. **Permission Errors**
-   - Ensure proper file permissions
-   - Check database user privileges
+**Database connection failed**
+Confirm PostgreSQL is running and reachable, and that `DATABASE_URL` (or
+the individual `DB_*` variables) in your `.env` match a database that
+actually exists. See `FIX_DB_PASSWORD.md` if you hit a password mismatch.
 
-### Performance Tuning
+**`SECRET_KEY` error on startup**
+The backend refuses to start without an explicit, non-placeholder
+`SECRET_KEY` (this is intentional — see `SECRET_KEY_SECURITY_FIX.md`).
+Generate one with `python src/backend/scripts/generate_secret_key.py` and
+put it in `.env`.
 
-1. **Kafka Settings**
-   - Adjust `batch.size` for throughput
-   - Configure `linger.ms` for latency
-   - Set appropriate `buffer.memory`
+**Module not found / stale `node_modules`**
 
-2. **Database Settings**
-   - Configure connection pool size
-   - Adjust `max_connections` in PostgreSQL
-   - Consider indexing on timestamp and rig_id
-
-3. **System Resources**
-   - Monitor CPU and memory usage
-   - Adjust thread counts if needed
-   - Consider scaling horizontally
+```bash
+cd frontend
+rm -rf node_modules package-lock.json
+npm install
+```
 
 ## Development
 
-### Running Tests
 ```bash
-cd tests
-python -m pytest
+# Backend tests
+pytest tests/
+
+# Frontend tests
+cd frontend
+npm test
 ```
 
-### Code Structure
+Code layout:
+
 ```
 src/
-├── backend/           # Kafka producers/consumers
-├── processing/        # DVR system
-├── predictive_maintenance/  # ML models
-├── rul_prediction/    # Remaining Useful Life prediction
-└── model/            # Core models and utilities
+├── backend/                # FastAPI app, routes, services
+├── drilling_env/           # Physics simulation / RL environment
+├── rul_prediction/         # Remaining Useful Life models
+frontend/
+└── src/                    # React + TypeScript dashboard
 ```
 
-### Adding New Features
-1. Follow existing code patterns
-2. Add appropriate logging
-3. Update configuration if needed
-4. Add tests for new functionality
-5. Update documentation
+## Further reading
 
-## Support
-For issues and questions, refer to the project documentation or create an issue in the repository.
+- [`DASHBOARD_GUIDE.md`](DASHBOARD_GUIDE.md) — tour of the dashboard pages
+- [`DOCKER_SECURITY.md`](DOCKER_SECURITY.md) — hardening checklist before
+  deploying with Docker Compose
+- [`SECURITY_AND_IMPROVEMENTS.md`](SECURITY_AND_IMPROVEMENTS.md) —
+  production readiness checklist
