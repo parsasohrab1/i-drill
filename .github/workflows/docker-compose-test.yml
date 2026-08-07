@@ -19,7 +19,15 @@ jobs:
       - name: Set up Docker Compose
         run: |
           docker compose version
-      
+
+      - name: Create CI-only .env
+        run: |
+          cat <<'EOF' > .env
+          POSTGRES_PASSWORD=ci-8f3a9d1c6e4b7f2058a3c9e1
+          SECRET_KEY=ci-8f3a9d1c6e4b7f2058a3c9e1b6d4f720c8e5a9b3d7f104
+          DEFAULT_ADMIN_PASSWORD=ci-8f3a9d1c6e4b
+          EOF
+
       - name: Start services
         run: |
           docker compose up -d postgres redis kafka zookeeper mlflow
