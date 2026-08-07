@@ -97,7 +97,7 @@ jobs:
           echo "REDIS_HOST=localhost" >> $GITHUB_ENV
           echo "REDIS_PORT=6379" >> $GITHUB_ENV
           echo "KAFKA_BOOTSTRAP_SERVERS=localhost:9092" >> $GITHUB_ENV
-          echo "SECRET_KEY=test-secret-key" >> $GITHUB_ENV
+          echo "SECRET_KEY=ci-8f3a9d1c6e4b7f2058a3c9e1b6d4f720c8e5a9b3d7f104" >> $GITHUB_ENV
       
       - name: Run tests with pytest
         run: |
