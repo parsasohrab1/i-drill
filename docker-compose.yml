@@ -58,6 +58,18 @@ services:
       - ./src:/src
       - mlflow_artifacts:/mlflow/artifacts
 
+  frontend:
+    build: ./frontend
+    container_name: i-drill-frontend
+    depends_on:
+      - fastapi
+    ports:
+      - "3001:3001"
+    # No VITE_API_URL/VITE_WS_URL here on purpose: Vite inlines env vars at
+    # build time, not container runtime, and the source defaults
+    # (http://localhost:8001, ws://localhost:8001) are already correct
+    # since the fastapi port above is published to the host.
+
   zookeeper:
     image: confluentinc/cp-zookeeper:7.7.0
     container_name: i-drill-zookeeper
