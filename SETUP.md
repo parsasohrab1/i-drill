@@ -19,12 +19,21 @@ those files, this is where the content moved.
 ## Quick Start (Docker Compose)
 
 The fastest path to a fully working stack, including Kafka and the
-database:
+database. `docker-compose.yml` has no insecure defaults for its three
+required secrets, so you must generate real values before the first
+`up` — it will fail with "env file .env not found" otherwise.
 
 ```bash
 git clone https://github.com/Ai-ithub/i-drill.git
 cd i-drill
-docker-compose up -d
+
+cp docker-compose.env.example .env
+sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+sed -i "s/^DEFAULT_ADMIN_PASSWORD=.*/DEFAULT_ADMIN_PASSWORD=$(openssl rand -hex 16)/" .env
+# macOS: sed's -i needs an explicit (possibly empty) backup suffix, e.g. sed -i '' "s/.../"
+
+docker compose up -d
 ```
 
 Then open:
@@ -32,6 +41,24 @@ Then open:
 - **Frontend:** http://localhost:3001
 - **Backend API:** http://localhost:8001
 - **API docs (Swagger):** http://localhost:8001/docs
+
+The generated `DEFAULT_ADMIN_PASSWORD` is what you log in with as the
+seeded `admin` account — check `.env` if you need to see it again.
+
+### Works without internet after setup
+
+Once `docker compose up -d` has pulled the images the first time, the
+whole stack — frontend, backend, Postgres, Redis, Kafka, MLflow — runs
+entirely on `localhost`/the Docker network. Nothing in this app calls
+out to an external service at runtime: the frontend has no CDN fonts or
+scripts (see `frontend/index.html`'s CSP, which only allows `'self'`),
+no third-party analytics/maps/telemetry SaaS, and the backend makes no
+outbound HTTP calls to anything external. You can disconnect the
+network and the dashboard keeps working. The only things that need
+internet are one-time: the initial `git clone`, `docker compose pull`
+(or `npm install` / `pip install` for the manual setup below), and
+`docker compose up` after a `docker system prune` that evicted the
+cached images.
 
 ## Manual Setup
 

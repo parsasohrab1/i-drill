@@ -15,10 +15,21 @@
 
 ## راه‌اندازی سریع (با Docker Compose)
 
+`docker-compose.yml` برای سه مقدار امنیتی الزامی هیچ مقدار پیش‌فرض
+ناامنی ندارد، پس پیش از اولین اجرا باید مقادیر واقعی بسازید — در غیر
+این صورت با خطای «env file .env not found» متوقف می‌شود.
+
 ```bash
 git clone https://github.com/Ai-ithub/i-drill.git
 cd i-drill
-docker-compose up -d
+
+cp docker-compose.env.example .env
+sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
+sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+sed -i "s/^DEFAULT_ADMIN_PASSWORD=.*/DEFAULT_ADMIN_PASSWORD=$(openssl rand -hex 16)/" .env
+# در macOS دستور sed به یک پسوند پشتیبان صریح نیاز دارد: sed -i '' "s/.../"
+
+docker compose up -d
 ```
 
 سپس در مرورگر باز کنید:
@@ -26,6 +37,24 @@ docker-compose up -d
 - **داشبورد (Frontend):** http://localhost:3001
 - **API بک‌اند:** http://localhost:8001
 - **مستندات API (Swagger):** http://localhost:8001/docs
+
+مقدار `DEFAULT_ADMIN_PASSWORD` تولیدشده همان رمز عبور حساب کاربری
+`admin` است — در صورت نیاز دوباره از فایل `.env` بخوانید.
+
+### اجرا بدون اینترنت
+
+پس از اینکه `docker compose up -d` برای اولین بار ایمیج‌ها را دانلود
+کرد، کل مجموعه — فرانت‌اند، بک‌اند، Postgres، Redis، Kafka، MLflow —
+کاملاً روی `localhost`/شبکهٔ داخلی Docker اجرا می‌شود. هیچ بخشی از این
+برنامه در زمان اجرا به سرویس خارجی وابسته نیست: فرانت‌اند نه فونت/اسکریپت
+از CDN می‌آورد (طبق CSP در `frontend/index.html` که فقط `'self'` را
+مجاز می‌داند) و نه از سرویس‌های تحلیلی/نقشه/تله‌متری شخص‌ثالث استفاده
+می‌کند، و بک‌اند هیچ درخواست HTTP خروجی به سرویس خارجی نمی‌زند. می‌توانید
+اتصال شبکه را قطع کنید و داشبورد همچنان کار می‌کند. تنها مواردی که به
+اینترنت نیاز دارند یک‌بارمصرف‌اند: `git clone` اولیه، `docker compose
+pull` (یا `npm install`/`pip install` در راه‌اندازی دستی زیر)، و اجرای
+مجدد `docker compose up` پس از `docker system prune`ای که ایمیج‌های
+کش‌شده را پاک کرده باشد.
 
 ## راه‌اندازی دستی
 
