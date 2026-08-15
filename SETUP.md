@@ -33,8 +33,28 @@ sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
 sed -i "s/^DEFAULT_ADMIN_PASSWORD=.*/DEFAULT_ADMIN_PASSWORD=$(openssl rand -hex 16)/" .env
 # macOS: sed's -i needs an explicit (possibly empty) backup suffix, e.g. sed -i '' "s/.../"
 
-docker compose up -d
+docker compose up -d --build
 ```
+
+**Windows (PowerShell)** — `openssl`/`sed` aren't available by default, use this instead:
+
+```powershell
+git clone https://github.com/Ai-ithub/i-drill.git
+cd i-drill
+
+Copy-Item docker-compose.env.example .env
+
+function New-RandomHex($bytes) {
+    -join ((1..$bytes) | ForEach-Object { "{0:x2}" -f (Get-Random -Maximum 256) })
+}
+(Get-Content .env) -replace '^SECRET_KEY=.*', "SECRET_KEY=$(New-RandomHex 32)" | Set-Content .env
+(Get-Content .env) -replace '^POSTGRES_PASSWORD=.*', "POSTGRES_PASSWORD=$(New-RandomHex 16)" | Set-Content .env
+(Get-Content .env) -replace '^DEFAULT_ADMIN_PASSWORD=.*', "DEFAULT_ADMIN_PASSWORD=$(New-RandomHex 16)" | Set-Content .env
+
+docker compose up -d --build
+```
+
+(Requires Docker Desktop installed and running.)
 
 Then open:
 
