@@ -87,11 +87,22 @@ class DatabaseManager:
             def receive_close(dbapi_conn, connection_record):
                 logger.debug("Database connection closed")
             
-            # Create session factory
+            # Create session factory.
+            # expire_on_commit=False: session_scope() below always commits
+            # before closing, and callers throughout the codebase routinely
+            # return ORM objects loaded inside a `with session_scope()`
+            # block for use after it exits. With the default
+            # expire_on_commit=True, that commit expires every attribute on
+            # those objects, and accessing one afterward - once the session
+            # is already closed - raises DetachedInstanceError. This
+            # affected every login (auth_service.authenticate_user) and
+            # every authenticated request (get_current_user ->
+            # get_user_by_username).
             self.SessionLocal = sessionmaker(
                 autocommit=False,
                 autoflush=False,
-                bind=self.engine
+                bind=self.engine,
+                expire_on_commit=False
             )
             
             self._initialized = True

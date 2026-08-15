@@ -72,30 +72,19 @@ def create_sample_data():
         logger.info("="*60)
         
         from database import db_manager
-        from api.models.database_models import UserDB, WellProfileDB
+        from api.models.database_models import WellProfileDB
+        from services.auth_service import ensure_default_admin_account
         from datetime import datetime
-        
+
+        # Reuses the same admin-creation logic app.py runs on server startup,
+        # which hashes DEFAULT_ADMIN_USERNAME/DEFAULT_ADMIN_PASSWORD from the
+        # environment - rather than duplicating it with a hardcoded
+        # bcrypt hash here (the previous hash didn't actually correspond
+        # to its own "admin123" comment, making the seeded account
+        # unloginable with any password).
+        ensure_default_admin_account()
+
         with db_manager.session_scope() as session:
-            # Check if sample user exists
-            existing_user = session.query(UserDB).filter(
-                UserDB.username == "admin"
-            ).first()
-            
-            if not existing_user:
-                # Create admin user
-                admin_user = UserDB(
-                    username="admin",
-                    email="admin@idrill.com",
-                    hashed_password="$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5ztJ.Yj5q.G7e",  # "admin123"
-                    full_name="System Administrator",
-                    role="admin",
-                    is_active=True
-                )
-                session.add(admin_user)
-                logger.info("✅ Created admin user (username: admin, password: admin123)")
-            else:
-                logger.info("ℹ️ Admin user already exists")
-            
             # Check if sample well profile exists
             existing_well = session.query(WellProfileDB).filter(
                 WellProfileDB.well_id == "WELL_01"
