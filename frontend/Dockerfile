@@ -2,9 +2,15 @@ FROM node:22-slim
 
 WORKDIR /app
 
-# Install dependencies first so this layer is cached across source changes
+# Install dependencies first so this layer is cached across source changes.
+# --legacy-peer-deps: package.json has react@^19 as a direct dependency but
+# @testing-library/react@^14 (a devDependency, only used by the test suite,
+# not this dev-server image) declares a peer on react@^18 - a pre-existing
+# mismatch from an incomplete React 19 migration. `npm install` tolerates
+# this; `npm ci`'s stricter resolution does not and fails outright with
+# ERESOLVE.
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --legacy-peer-deps
 
 # Copy the rest of the frontend source.
 # VITE_API_URL / VITE_WS_URL are inlined at build/start time (Vite env vars
