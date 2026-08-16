@@ -121,7 +121,11 @@ services:
       # POSTGRES_PASSWORD must be set in .env file (no default for security)
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      # Host-side port only (container-to-container traffic always uses
+      # 5432 via the "postgres" service name, unaffected by this).
+      # Override POSTGRES_HOST_PORT in .env if 5432 is already taken on
+      # the host, e.g. by a locally-installed PostgreSQL.
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
