@@ -5,10 +5,18 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install dependencies
+# Install dependencies. Only requirements/backend.txt - not the master
+# requirements.txt (which also pulls in requirements/ml.txt's full
+# PyTorch+CUDA/MLflow/OpenCV/scikit-* research toolchain and
+# requirements/dev.txt's pytest/ruff/bandit tooling). This image runs the
+# FastAPI dashboard backend, which imports torch/mlflow/cv2 only inside
+# try/except ImportError blocks and degrades those features to
+# "unavailable" without them - it doesn't need either set to serve the
+# dashboard, and installing them turned a normal build into a 30+ minute
+# multi-GB download. Use requirements/ml.txt separately for the RL/RUL
+# training scripts (train_ppo.py, train_sac.py, etc.), which do need it.
 COPY requirements ./requirements
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements/backend.txt
 
 # Copy entire project structure
 COPY . .
