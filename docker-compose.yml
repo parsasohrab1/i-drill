@@ -140,7 +140,8 @@ services:
     env_file:
       - .env
     ports:
-      - "6379:6379"
+      # Host-side port only, see the postgres service's ports comment above.
+      - "${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     # Use password if provided in .env (recommended for production)
