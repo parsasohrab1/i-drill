@@ -13,12 +13,10 @@ COPY package.json package-lock.json ./
 RUN npm ci --legacy-peer-deps
 
 # Copy the rest of the frontend source.
-# VITE_API_URL / VITE_WS_URL are inlined at build/start time (Vite env vars
-# are not readable at container runtime once bundled), so leave them unset
-# here: the compiled-in defaults (http://localhost:8001, ws://localhost:8001)
-# are correct because the fastapi container's port is published to the
-# host, and the browser reaches it via localhost, not the Docker-internal
-# network.
+# VITE_API_URL / VITE_WS_URL: set (or left to their localhost:8001 source
+# defaults) via docker-compose.yml's frontend service - the Vite dev
+# server this image runs (below) reads them from the environment at
+# startup, unlike a `vite build` static bundle.
 COPY . .
 
 # Runs the Vite dev server rather than a `vite build` production bundle:

@@ -30,7 +30,10 @@ services:
       mlflow:
         condition: service_started
     ports:
-      - "8001:8001"
+      # Host-side port only, see the postgres service's ports comment above.
+      # If you override this, the frontend service below picks it up too
+      # via the same FASTAPI_HOST_PORT variable.
+      - "${FASTAPI_HOST_PORT:-8001}:8001"
     working_dir: /src/backend
     command: uvicorn app:app --host 0.0.0.0 --port 8001
     env_file:
@@ -65,10 +68,15 @@ services:
       - fastapi
     ports:
       - "3001:3001"
-    # No VITE_API_URL/VITE_WS_URL here on purpose: Vite inlines env vars at
-    # build time, not container runtime, and the source defaults
-    # (http://localhost:8001, ws://localhost:8001) are already correct
-    # since the fastapi port above is published to the host.
+    environment:
+      # Vite's dev server (what this image runs - see frontend/Dockerfile)
+      # reads these from the environment at startup, so they're correct
+      # here even though this isn't a `vite build` static bundle. Kept in
+      # sync with fastapi's host port via the same FASTAPI_HOST_PORT
+      # variable, since the browser reaches the backend through that
+      # published host port, not the Docker-internal network.
+      - VITE_API_URL=http://localhost:${FASTAPI_HOST_PORT:-8001}/api/v1
+      - VITE_WS_URL=ws://localhost:${FASTAPI_HOST_PORT:-8001}/api/v1
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.7.0
