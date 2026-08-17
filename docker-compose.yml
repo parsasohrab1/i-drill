@@ -45,6 +45,12 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:5173}
       - RATE_LIMIT_DEFAULT=200/minute
+      # Without this, kafka_service.py fell back to the config file's
+      # "localhost:9092" (correct for a manual/local run, not Docker) and
+      # could never reach the kafka service - Kafka would show unhealthy
+      # and the dashboard would show simulated data even with Kafka itself
+      # running fine.
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_DB=0
@@ -59,6 +65,12 @@ services:
       - DEFAULT_ADMIN_EMAIL=${DEFAULT_ADMIN_EMAIL:-admin@example.com}
     volumes:
       - ./src:/src
+      # config_loader.py resolves its default config path as three
+      # directories above itself, which lands on the repo root normally
+      # but on "/" inside this container (only ./src is mounted, at
+      # /src) without this - config/kafka_config.yaml would otherwise be
+      # unreachable ("/config/kafka_config.yaml", not found).
+      - ./config:/config
       - mlflow_artifacts:/mlflow/artifacts
 
   frontend:
@@ -215,6 +227,10 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
     volumes:
       - ./src:/src
+      # See fastapi's ./config:/config comment above - Producer.py loads
+      # config/kafka_config.yaml unguarded at import time, so without this
+      # it crash-loops (FileNotFoundError) instead of generating data.
+      - ./config:/config
     depends_on:
       kafka:
         condition: service_started
@@ -230,13 +246,24 @@ services:
     environment:
       - PYTHONPATH=/src/backend
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      # processing/dvr.py (imported by Consumer.py) requires DB_PASSWORD
+      # and raises at import time without it - this was missing entirely,
+      # so the consumer crash-looped before ever reaching Kafka.
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_USER=${POSTGRES_USER:-drill_user}
+      - DB_NAME=${POSTGRES_DB:-drilling_db}
+      - DB_HOST=postgres
+      - DB_PORT=5432
     volumes:
       - ./src:/src
+      - ./config:/config
     depends_on:
       kafka:
         condition: service_started
       zookeeper:
         condition: service_started
+      postgres:
+        condition: service_healthy
     restart: on-failure
 
 volumes:
