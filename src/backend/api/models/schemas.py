@@ -383,7 +383,13 @@ class RLPolicyLoadRequest(BaseModel):
     source: RLPolicySource
     model_name: Optional[str] = Field(None, description="Registered model name for MLflow sources")
     stage: Optional[str] = Field("Production", description="Model stage when loading from MLflow")
-    file_path: Optional[str] = Field(None, description="Local file path when loading from file")
+    file_path: Optional[str] = Field(
+        None,
+        description=(
+            "Policy file name when loading from file. Must be a bare file name "
+            "(no path separators) inside the server's allow-listed RL policy directory."
+        ),
+    )
 
     @field_validator("model_name")
     @classmethod

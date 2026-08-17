@@ -19,3 +19,6 @@ export type { ErrorDisplayProps } from './ErrorDisplay'
 export { default as Input } from './Input'
 export type { InputProps } from './Input'
 
+export { LanguageSwitcher } from './LanguageSwitcher'
+export type { LanguageSwitcherProps } from './LanguageSwitcher'
+

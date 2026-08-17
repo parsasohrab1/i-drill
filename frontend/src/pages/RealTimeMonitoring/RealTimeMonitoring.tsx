@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
-import { Activity, Zap, TrendingUp, AlertCircle, Thermometer, Gauge, Droplets, Wind, Eye } from 'lucide-react'
+import { Activity, Zap, TrendingUp, AlertCircle, Thermometer, Gauge, Droplets, Wind, Eye, Vibrate, Waves } from 'lucide-react'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useAuth } from '@/context/AuthContext'
+import { useI18n } from '@/i18n'
 
 interface SensorData {
   timestamp: string
@@ -26,7 +27,13 @@ interface SensorData {
   flow_out?: number
   hook_load?: number
   block_position?: number
+  /** Axial/torsional vibration, g. Backend field is named `vibration` on
+   * real records and `vibration_level` on the mock stream. */
+  vibration?: number
   status: string
+  /** 'mock' when the backend itself is streaming synthetic data (e.g. Kafka
+   * unreachable) even though the WebSocket connection is up. */
+  source?: string
 }
 
 // Normal ranges for sensors
@@ -55,7 +62,14 @@ const SENSOR_RANGES: Record<string, SensorRange> = {
   flow_in: { min: 600, max: 700, unit: 'gpm' },
   flow_out: { min: 590, max: 690, unit: 'gpm' },
   hook_load: { min: 120000, max: 135000, unit: 'lbs' },
+  vibration: { min: 2, max: 3, unit: 'g' },
 }
+
+// A sustained excess of flow out over flow in is a classic kick (fluid/gas
+// influx) signature, so it's tracked separately from the single-sensor
+// deviation checks above.
+const KICK_FLOW_DELTA_WARNING_GPM = 8
+const KICK_FLOW_DELTA_CRITICAL_GPM = 15
 
 // Get anomaly status for a sensor
 const getAnomalyStatus = (sensorKey: string, value: number | undefined): 'normal' | 'warning' | 'critical' => {
@@ -71,6 +85,7 @@ const getAnomalyStatus = (sensorKey: string, value: number | undefined): 'normal
 }
 
 export default function RealTimeMonitoring() {
+  const { t } = useI18n()
   const [rigId, setRigId] = useState('RIG_01')
   const [dataPoints, setDataPoints] = useState<SensorData[]>([])
   const [maxDataPoints] = useState(100) // Keep last 100 points for better visualization
@@ -117,6 +132,15 @@ export default function RealTimeMonitoring() {
     const motorTempAnomaly = Math.random() < 0.12 // 12% chance of high motor temp
     const pumpPressureAnomaly = Math.random() < 0.18 // 18% chance of high pump pressure
     const flowAnomaly = Math.random() < 0.1 // 10% chance of flow anomaly
+    const vibrationAnomaly = Math.random() < 0.12 // 12% chance of elevated stick-slip vibration
+    const kickAnomaly = Math.random() < 0.08 // 8% chance of a kick signature (flow_out > flow_in)
+
+    const flowIn = flowAnomaly ? (Math.random() < 0.5 ? 550 : 750) : 650 * randomVariation()
+    const flowOut = kickAnomaly
+      ? flowIn + 12 + Math.random() * 15 // sustained excess flow out: influx signature
+      : flowAnomaly
+      ? (Math.random() < 0.5 ? 540 : 740)
+      : 645 * randomVariation()
 
     return {
       timestamp: now.toISOString(),
@@ -136,10 +160,11 @@ export default function RealTimeMonitoring() {
       annulus_pressure: 2500 * randomVariation(),
       standpipe_pressure: 3000 * randomVariation(),
       casing_pressure: 2400 * randomVariation(),
-      flow_in: flowAnomaly ? (Math.random() < 0.5 ? 550 : 750) : 650 * randomVariation(),
-      flow_out: flowAnomaly ? (Math.random() < 0.5 ? 540 : 740) : 645 * randomVariation(),
+      flow_in: flowIn,
+      flow_out: flowOut,
       hook_load: 125000 + Math.random() * 5000, // 125k-130k lbs
       block_position: 500 + Math.sin(Date.now() / 5000) * 5, // Variable position
+      vibration: vibrationAnomaly ? 3.5 + Math.random() * 1.5 : 2.3 + Math.random() * 0.4,
       status: shouldHaveAnomaly ? 'anomaly' : 'normal'
     }
   }
@@ -195,7 +220,9 @@ export default function RealTimeMonitoring() {
       flow_out: payload.flow_out || 0,
       hook_load: payload.hook_load || 0,
       block_position: payload.block_position || 0,
+      vibration: payload.vibration ?? payload.vibration_level,
       status: payload.status || 'normal',
+      source: payload.source,
     }
 
     setDataPoints((prev) => {
@@ -215,6 +242,13 @@ export default function RealTimeMonitoring() {
 
   // Get latest data point
   const latestData = dataPoints.length > 0 ? dataPoints[dataPoints.length - 1] : null
+
+  // True whenever what's on screen is not a real sensor reading, whether
+  // because the WebSocket itself is down (useMockData, generated locally)
+  // or because the backend is connected but streaming its own synthetic
+  // fallback (source: "mock", e.g. Kafka unreachable server-side).
+  const isBackendMock = latestData?.source === 'mock'
+  const isSimulated = useMockData || isBackendMock
 
   // Get anomaly list for latest data
   const anomalyList = useMemo(() => {
@@ -240,6 +274,7 @@ export default function RealTimeMonitoring() {
       { key: 'flow_in', value: latestData.flow_in },
       { key: 'flow_out', value: latestData.flow_out },
       { key: 'hook_load', value: latestData.hook_load },
+      { key: 'vibration', value: latestData.vibration },
     ]
 
     sensors.forEach(({ key, value }) => {
@@ -257,7 +292,27 @@ export default function RealTimeMonitoring() {
       }
     })
 
+    // Kick / well-control check: a sustained excess of flow out over flow in
+    // is a fluid or gas influx signature and isn't captured by any single
+    // sensor's own threshold, so it's evaluated as its own derived check.
+    if (latestData.flow_in !== undefined && latestData.flow_out !== undefined) {
+      const flowDelta = latestData.flow_out - latestData.flow_in
+      if (flowDelta >= KICK_FLOW_DELTA_CRITICAL_GPM) {
+        anomalies.unshift({ sensor: 'Kick Indicator (Flow Out − In)', value: flowDelta, unit: 'gpm', status: 'critical' })
+      } else if (flowDelta >= KICK_FLOW_DELTA_WARNING_GPM) {
+        anomalies.unshift({ sensor: 'Kick Indicator (Flow Out − In)', value: flowDelta, unit: 'gpm', status: 'warning' })
+      }
+    }
+
     return anomalies.sort((a, b) => (b.status === 'critical' ? 1 : 0) - (a.status === 'critical' ? 1 : 0))
+  }, [latestData])
+
+  const kickStatus = useMemo<'normal' | 'warning' | 'critical'>(() => {
+    if (latestData?.flow_in === undefined || latestData?.flow_out === undefined) return 'normal'
+    const flowDelta = latestData.flow_out - latestData.flow_in
+    if (flowDelta >= KICK_FLOW_DELTA_CRITICAL_GPM) return 'critical'
+    if (flowDelta >= KICK_FLOW_DELTA_WARNING_GPM) return 'warning'
+    return 'normal'
   }, [latestData])
 
   // Main stats cards with anomaly detection
@@ -289,6 +344,23 @@ export default function RealTimeMonitoring() {
       icon: Activity,
       color: 'bg-purple-500',
       anomalyStatus: latestData ? getAnomalyStatus('rop', latestData.rop) : 'normal' as const,
+    },
+    {
+      label: 'Vibration (Stick-Slip)',
+      value: latestData?.vibration !== undefined ? `${latestData.vibration.toFixed(2)} g` : '--',
+      icon: Vibrate,
+      color: 'bg-orange-500',
+      anomalyStatus: latestData ? getAnomalyStatus('vibration', latestData.vibration) : 'normal' as const,
+    },
+    {
+      label: 'Kick Indicator (Out − In)',
+      value:
+        latestData?.flow_in !== undefined && latestData?.flow_out !== undefined
+          ? `${(latestData.flow_out - latestData.flow_in).toFixed(1)} gpm`
+          : '--',
+      icon: Waves,
+      color: 'bg-rose-500',
+      anomalyStatus: kickStatus,
     },
   ]
 
@@ -426,7 +498,9 @@ export default function RealTimeMonitoring() {
             <div
               className={`w-3 h-3 rounded-full ${
                 connectionStatus === 'connected'
-                  ? 'bg-green-500 animate-pulse'
+                  ? isBackendMock
+                    ? 'bg-amber-500 animate-pulse'
+                    : 'bg-green-500 animate-pulse'
                   : connectionStatus === 'connecting'
                   ? 'bg-yellow-500 animate-pulse'
                   : 'bg-red-500'
@@ -434,35 +508,66 @@ export default function RealTimeMonitoring() {
             />
             <span className="text-sm text-slate-600 dark:text-slate-300">
               {connectionStatus === 'connected'
-                ? 'Connected'
+                ? isBackendMock
+                  ? t('status.connectedSimulated')
+                  : t('status.connected')
                 : connectionStatus === 'connecting'
-                ? 'Connecting...'
+                ? t('status.connecting')
                 : useMockData
-                ? 'Demo Mode'
-                : 'Disconnected'}
+                ? t('status.demoMode')
+                : t('status.disconnected')}
             </span>
-            {useMockData && (
-              <span className="text-xs text-slate-400 dark:text-slate-500 ml-2">(Mock Data)</span>
+            {isSimulated && (
+              <span className="text-xs font-semibold text-amber-600 dark:text-amber-400 ms-2">
+                ({t('status.simulatedData')})
+              </span>
             )}
           </div>
         </div>
       </div>
 
+      {/* Simulated-data banner: impossible to miss, so nobody mistakes demo
+          readings (and the anomalies computed from them) for a live feed —
+          whether the frontend generated them because the socket is down, or
+          the backend itself is streaming a synthetic fallback (Kafka
+          unreachable) while the connection stays open. */}
+      {isSimulated && (
+        <div className="flex items-center gap-3 rounded-xl border-2 border-dashed border-amber-500 bg-amber-50 dark:bg-amber-900/20 px-4 py-3">
+          <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+          <p className="text-sm text-amber-800 dark:text-amber-200">
+            <span className="font-bold uppercase tracking-wide">Simulated data</span>
+            {isBackendMock && !useMockData
+              ? ' — the server has no live sensor feed right now (data source unavailable), so'
+              : ' — the live connection is unavailable, so'}{' '}
+            all readings and anomalies below are randomly generated and do not reflect real rig
+            conditions.
+          </p>
+        </div>
+      )}
+
       {/* Anomaly Alert Banner */}
       {anomalyList.length > 0 && (
         <div className={`rounded-2xl border-2 p-6 shadow-lg ${
-          anomalyList.some(a => a.status === 'critical')
+          isSimulated
+            ? 'bg-slate-100 dark:bg-slate-800/40 border-dashed border-slate-400 dark:border-slate-600'
+            : anomalyList.some(a => a.status === 'critical')
             ? 'bg-red-50 dark:bg-red-900/20 border-red-500'
             : 'bg-amber-50 dark:bg-amber-900/20 border-amber-500'
         }`}>
           <div className="flex items-center gap-3 mb-4">
             <AlertCircle className={`w-6 h-6 ${
-              anomalyList.some(a => a.status === 'critical') ? 'text-red-500' : 'text-amber-500'
+              isSimulated
+                ? 'text-slate-500'
+                : anomalyList.some(a => a.status === 'critical') ? 'text-red-500' : 'text-amber-500'
             }`} />
             <h3 className={`text-lg font-semibold ${
-              anomalyList.some(a => a.status === 'critical') ? 'text-red-700 dark:text-red-300' : 'text-amber-700 dark:text-amber-300'
+              isSimulated
+                ? 'text-slate-600 dark:text-slate-300'
+                : anomalyList.some(a => a.status === 'critical') ? 'text-red-700 dark:text-red-300' : 'text-amber-700 dark:text-amber-300'
             }`}>
-              {anomalyList.some(a => a.status === 'critical') ? 'Critical Anomalies Detected' : 'Warning: Anomalies Detected'}
+              {isSimulated
+                ? '(Simulated) Anomalies in Demo Data'
+                : anomalyList.some(a => a.status === 'critical') ? 'Critical Anomalies Detected' : 'Warning: Anomalies Detected'}
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">

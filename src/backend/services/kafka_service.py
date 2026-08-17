@@ -59,7 +59,17 @@ class KafkaService:
         except Exception as e:
             logger.warning(f"Failed to load Kafka config: {e}. Using defaults...")
             self.kafka_config = {'bootstrap_servers': 'localhost:9092'}
-        
+
+        # KAFKA_BOOTSTRAP_SERVERS overrides the config file's bootstrap_servers
+        # (which is "localhost:9092", correct for a local/manual run but wrong
+        # inside Docker Compose, where Kafka is only reachable at kafka:9092).
+        # Producer.py/Consumer.py already do this; this service never did,
+        # so the FastAPI backend could never actually reach the Kafka
+        # container even when it was healthy.
+        env_bootstrap_servers = os.getenv('KAFKA_BOOTSTRAP_SERVERS')
+        if env_bootstrap_servers:
+            self.kafka_config['bootstrap_servers'] = env_bootstrap_servers
+
         self.producer = None
         self.consumer = None
         self.consumers = {}  # Track multiple consumer instances

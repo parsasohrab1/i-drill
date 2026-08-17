@@ -48,6 +48,33 @@ except Exception as e:
     logging.getLogger(__name__).warning(f"Predictions routes unavailable: {e}")
     predictions = None
 
+# Extended feature routers. These already exist with tests and their own
+# auth dependencies but were previously never mounted, making them
+# unreachable in the running app. Imported defensively, one module at a
+# time, so a single missing optional dependency (e.g. a protocol client
+# library for SCADA/Modbus/OPC-UA) doesn't take down the unrelated routers.
+_EXTENDED_ROUTE_MODULES = [
+    "alert_management",
+    "database_management",
+    "drilling_events",
+    "drilling_sessions",
+    "enhanced_safety",
+    "kafka_management",
+    "performance",
+    "protocol_connectors",
+    "realtime_dvr",
+    "realtime_optimization",
+    "safety",
+    "scada",
+]
+extended_routers = {}
+for _module_name in _EXTENDED_ROUTE_MODULES:
+    try:
+        _module = __import__(f"api.routes.{_module_name}", fromlist=["router"])
+        extended_routers[_module_name] = _module.router
+    except Exception as e:
+        logging.getLogger(__name__).warning(f"{_module_name} routes unavailable: {e}")
+
 try:
     # Prefer full reporting module; fall back to lightweight local mock routes
     from api.routes.reporting import router as reporting_router
@@ -698,6 +725,12 @@ app.include_router(
     prefix="/api/v1",
     tags=["Reporting"]
 )
+
+# Mount the extended feature routers collected above (each router already
+# carries its own tags, so no extra tags are added here).
+for _module_name, _router in extended_routers.items():
+    app.include_router(_router, prefix="/api/v1")
+    logger.info(f"✅ Mounted extended route module: {_module_name}")
 
 
 # ==================== Root Endpoints ====================

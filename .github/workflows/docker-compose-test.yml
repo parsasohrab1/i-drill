@@ -2,19 +2,16 @@ name: Docker Compose Integration Tests
 
 on:
   push:
-    branches: [ main, develop, master ]
+    branches: [ Main, main, develop, master ]
   pull_request:
-    branches: [ main, develop, master ]
+    branches: [ Main, main, develop, master ]
   workflow_dispatch:
 
 jobs:
   docker-compose-test:
     name: Docker Compose Integration Test
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./i-drill
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -22,7 +19,15 @@ jobs:
       - name: Set up Docker Compose
         run: |
           docker compose version
-      
+
+      - name: Create CI-only .env
+        run: |
+          cat <<'EOF' > .env
+          POSTGRES_PASSWORD=ci-8f3a9d1c6e4b7f2058a3c9e1
+          SECRET_KEY=ci-8f3a9d1c6e4b7f2058a3c9e1b6d4f720c8e5a9b3d7f104
+          DEFAULT_ADMIN_PASSWORD=ci-8f3a9d1c6e4b
+          EOF
+
       - name: Start services
         run: |
           docker compose up -d postgres redis kafka zookeeper mlflow
@@ -33,8 +38,15 @@ jobs:
           timeout 60 bash -c 'until docker compose exec -T postgres pg_isready -U drill_user; do sleep 2; done'
           timeout 60 bash -c 'until docker compose exec -T redis redis-cli ping; do sleep 2; done'
           timeout 60 bash -c 'until docker compose exec -T kafka kafka-broker-api-versions --bootstrap-server localhost:9092; do sleep 2; done'
-      
+          # MLflow depends on Postgres being healthy first and initializes its
+          # backend-store schema on startup, so it's slower than the others.
+          # On failure, dump its logs before failing the step - curl -sf is
+          # silent, so without this a timeout gives no diagnostic signal.
+          timeout 180 bash -c 'until curl -sf http://localhost:5000/health; do sleep 5; done' \
+            || { echo "::group::mlflow logs"; docker compose logs mlflow; echo "::endgroup::"; exit 1; }
+
       - name: Run health checks
+        if: always()
         run: |
           docker compose ps
           docker compose logs postgres --tail=20

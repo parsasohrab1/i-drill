@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { sensorDataApi } from '@/services/api'
+import { api, sensorDataApi } from '@/services/api'
 import { TrendingUp, Activity, Zap, BarChart3, Target, AlertTriangle } from 'lucide-react'
 import { Card, Loading, ErrorDisplay } from '@/components/UI'
 import {
@@ -31,16 +31,13 @@ export default function EngineerDashboard() {
   })
 
   // Fetch performance metrics
+  // Uses the shared `api` client (not raw fetch) so the base URL isn't
+  // duplicated with '/api/v1' and so a 401 goes through the same
+  // cookie-refresh interceptor as the rest of the app.
   const { data: performanceData, isLoading: performanceLoading } = useQuery({
     queryKey: ['engineer-performance', rigId],
-    queryFn: async () => {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:8001'}/api/v1/optimization/realtime/performance/${rigId}`,
-        { credentials: 'include' }
-      )
-      if (!response.ok) throw new Error('Failed to fetch performance metrics')
-      return response.json()
-    },
+    queryFn: () =>
+      api.get(`/optimization/realtime/performance/${rigId}`).then((res) => res.data),
     refetchInterval: 30000,
     retry: 1,
   })
@@ -48,14 +45,8 @@ export default function EngineerDashboard() {
   // Fetch optimization recommendations
   const { data: recommendationsData, isLoading: recommendationsLoading } = useQuery({
     queryKey: ['engineer-recommendations', rigId],
-    queryFn: async () => {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:8001'}/api/v1/optimization/realtime/recommendations/${rigId}`,
-        { credentials: 'include' }
-      )
-      if (!response.ok) throw new Error('Failed to fetch recommendations')
-      return response.json()
-    },
+    queryFn: () =>
+      api.get(`/optimization/realtime/recommendations/${rigId}`).then((res) => res.data),
     refetchInterval: 60000,
     retry: 1,
   })

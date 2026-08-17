@@ -30,7 +30,10 @@ services:
       mlflow:
         condition: service_started
     ports:
-      - "8001:8001"
+      # Host-side port only, see the postgres service's ports comment above.
+      # If you override this, the frontend service below picks it up too
+      # via the same FASTAPI_HOST_PORT variable.
+      - "${FASTAPI_HOST_PORT:-8001}:8001"
     working_dir: /src/backend
     command: uvicorn app:app --host 0.0.0.0 --port 8001
     env_file:
@@ -42,6 +45,12 @@ services:
       - SECRET_KEY=${SECRET_KEY}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:5173}
       - RATE_LIMIT_DEFAULT=200/minute
+      # Without this, kafka_service.py fell back to the config file's
+      # "localhost:9092" (correct for a manual/local run, not Docker) and
+      # could never reach the kafka service - Kafka would show unhealthy
+      # and the dashboard would show simulated data even with Kafka itself
+      # running fine.
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_DB=0
@@ -56,7 +65,30 @@ services:
       - DEFAULT_ADMIN_EMAIL=${DEFAULT_ADMIN_EMAIL:-admin@example.com}
     volumes:
       - ./src:/src
+      # config_loader.py resolves its default config path as three
+      # directories above itself, which lands on the repo root normally
+      # but on "/" inside this container (only ./src is mounted, at
+      # /src) without this - config/kafka_config.yaml would otherwise be
+      # unreachable ("/config/kafka_config.yaml", not found).
+      - ./config:/config
       - mlflow_artifacts:/mlflow/artifacts
+
+  frontend:
+    build: ./frontend
+    container_name: i-drill-frontend
+    depends_on:
+      - fastapi
+    ports:
+      - "3001:3001"
+    environment:
+      # Vite's dev server (what this image runs - see frontend/Dockerfile)
+      # reads these from the environment at startup, so they're correct
+      # here even though this isn't a `vite build` static bundle. Kept in
+      # sync with fastapi's host port via the same FASTAPI_HOST_PORT
+      # variable, since the browser reaches the backend through that
+      # published host port, not the Docker-internal network.
+      - VITE_API_URL=http://localhost:${FASTAPI_HOST_PORT:-8001}/api/v1
+      - VITE_WS_URL=ws://localhost:${FASTAPI_HOST_PORT:-8001}/api/v1
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.7.0
@@ -109,7 +141,11 @@ services:
       # POSTGRES_PASSWORD must be set in .env file (no default for security)
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      # Host-side port only (container-to-container traffic always uses
+      # 5432 via the "postgres" service name, unaffected by this).
+      # Override POSTGRES_HOST_PORT in .env if 5432 is already taken on
+      # the host, e.g. by a locally-installed PostgreSQL.
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -124,7 +160,8 @@ services:
     env_file:
       - .env
     ports:
-      - "6379:6379"
+      # Host-side port only, see the postgres service's ports comment above.
+      - "${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     # Use password if provided in .env (recommended for production)
@@ -161,6 +198,10 @@ services:
       - MLFLOW_DEFAULT_ARTIFACT_ROOT=/mlflow/artifacts
     volumes:
       - mlflow_artifacts:/mlflow/artifacts
+    # The public mlflow/mlflow image doesn't bundle a Postgres driver, so
+    # mlflow server crashes on startup (ModuleNotFoundError: psycopg2)
+    # against a postgresql:// backend store without this.
+    entrypoint: ["sh", "-c", "pip install --no-cache-dir psycopg2-binary && exec \"$$@\"", "--"]
     command: >
       mlflow server
       --backend-store-uri postgresql://${POSTGRES_USER:-drill_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-drilling_db}
@@ -186,6 +227,10 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
     volumes:
       - ./src:/src
+      # See fastapi's ./config:/config comment above - Producer.py loads
+      # config/kafka_config.yaml unguarded at import time, so without this
+      # it crash-loops (FileNotFoundError) instead of generating data.
+      - ./config:/config
     depends_on:
       kafka:
         condition: service_started
@@ -201,13 +246,24 @@ services:
     environment:
       - PYTHONPATH=/src/backend
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      # processing/dvr.py (imported by Consumer.py) requires DB_PASSWORD
+      # and raises at import time without it - this was missing entirely,
+      # so the consumer crash-looped before ever reaching Kafka.
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_USER=${POSTGRES_USER:-drill_user}
+      - DB_NAME=${POSTGRES_DB:-drilling_db}
+      - DB_HOST=postgres
+      - DB_PORT=5432
     volumes:
       - ./src:/src
+      - ./config:/config
     depends_on:
       kafka:
         condition: service_started
       zookeeper:
         condition: service_started
+      postgres:
+        condition: service_healthy
     restart: on-failure
 
 volumes:

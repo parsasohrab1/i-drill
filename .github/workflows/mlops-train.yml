@@ -30,6 +30,7 @@ on:
     - cron: '0 2 * * 0'
   push:
     branches:
+      - Main
       - main
       - develop
     paths:

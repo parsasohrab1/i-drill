@@ -19,6 +19,8 @@ import Reporting from './pages/Reporting/Reporting'
 import Checklist from './pages/Checklist/Checklist'
 import AlarmSystems from './pages/Alarms/AlarmSystems'
 import Login from './pages/Login/Login'
+import PDM from './pages/PDM/PDM'
+import ComingSoon from './pages/ComingSoon/ComingSoon'
 
 function App() {
   return (
@@ -53,6 +55,12 @@ function App() {
                       <Route path="/checklist" element={<Checklist />} />
                       <Route path="/alarms" element={<AlarmSystems />} />
                       <Route path="/reporting" element={<Reporting />} />
+                      <Route path="/pdm" element={<PDM />} />
+                      <Route path="/graph-analysis" element={<ComingSoon title="Graph Analysis" />} />
+                      <Route path="/3d-analysis" element={<ComingSoon title="3D Analysis" />} />
+                      <Route path="/connection" element={<ComingSoon title="Connection" />} />
+                      <Route path="/data-loggers" element={<ComingSoon title="Data Loggers" />} />
+                      <Route path="/databases" element={<ComingSoon title="Databases" />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </NewLayout>

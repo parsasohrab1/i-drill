@@ -33,9 +33,11 @@ Example:
     ...     "wob": 15000.0
     ... }
 """
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, HTTPException
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
+from api.dependencies import get_current_active_user, get_current_engineer_user
+from api.models.database_models import UserDB
 from api.models.schemas import (
     SensorDataResponse,
     HistoricalDataQuery,
@@ -156,7 +158,8 @@ def _ws_payload(message: WebSocketMessage) -> Dict[str, Any]:
 )
 async def get_realtime_data(
     rig_id: Optional[str] = Query(None, description="Filter by rig ID (e.g., 'RIG_01')", examples=["RIG_01"]),
-    limit: int = Query(100, le=10000, ge=1, description="Number of records to return (max 10000)", examples=[100])
+    limit: int = Query(100, le=10000, ge=1, description="Number of records to return (max 10000)", examples=[100]),
+    current_user: UserDB = Depends(get_current_active_user)
 ):
     """
     Get latest real-time sensor data
@@ -186,7 +189,8 @@ async def get_historical_data(
     end_time: datetime = Query(..., description="End time for query"),
     parameters: Optional[str] = Query(None, description="Comma-separated list of parameters to include"),
     limit: int = Query(1000, le=10000, ge=1, description="Number of records to return"),
-    offset: int = Query(0, ge=0, description="Offset for pagination")
+    offset: int = Query(0, ge=0, description="Offset for pagination"),
+    current_user: UserDB = Depends(get_current_active_user)
 ):
     """
     Get historical sensor data
@@ -232,7 +236,8 @@ async def get_aggregated_data(
     rig_id: str = Query(..., description="Rig ID"),
     time_bucket_seconds: int = Query(60, ge=1, le=3600, description="Time bucket size in seconds"),
     start_time: Optional[datetime] = Query(None, description="Start time (defaults to 24 hours ago)"),
-    end_time: Optional[datetime] = Query(None, description="End time (defaults to now)")
+    end_time: Optional[datetime] = Query(None, description="End time (defaults to now)"),
+    current_user: UserDB = Depends(get_current_active_user)
 ):
     """
     Get aggregated time series data
@@ -258,7 +263,10 @@ async def get_aggregated_data(
 
 
 @router.get("/analytics/{rig_id}")
-async def get_analytics_summary(rig_id: str):
+async def get_analytics_summary(
+    rig_id: str,
+    current_user: UserDB = Depends(get_current_active_user)
+):
     """
     Get analytics summary for a specific rig
 
@@ -310,7 +318,10 @@ async def get_analytics_summary(rig_id: str):
 
 
 @router.post("/")
-async def create_sensor_data(data: SensorDataPoint):
+async def create_sensor_data(
+    data: SensorDataPoint,
+    current_user: UserDB = Depends(get_current_engineer_user)
+):
     """
     Create a new sensor data record
     

@@ -267,7 +267,7 @@ class AuthService:
                 attempt.success = True
                 session.add(attempt)
                 session.commit()
-                
+
                 from utils.security_logging import log_authentication_event, SecurityEventType
                 log_authentication_event(
                     SecurityEventType.LOGIN_SUCCESS,

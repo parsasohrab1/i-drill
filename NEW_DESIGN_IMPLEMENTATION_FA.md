@@ -409,7 +409,7 @@ function MyPage() {
 
 - `HIGH_PRIORITY_IMPLEMENTATION_SUMMARY_FA.md` - پیاده‌سازی authentication و MLOps
 - `CRITICAL_IMPLEMENTATION_SUMMARY_FA.md` - پیاده‌سازی backend
-- `START_HERE_FA.md` - راهنمای شروع سریع
+- `SETUP_GUIDE_FA.md` - راهنمای شروع سریع
 
 ---
 
