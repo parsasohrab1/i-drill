@@ -11,10 +11,12 @@ import RealTimeMonitoring from './pages/RealTimeMonitoring/RealTimeMonitoring'
 import GaugePage from './pages/Gauge/GaugePage'
 import SensorPage from './pages/Sensor/SensorPage'
 import ControlPage from './pages/Control/ControlPage'
+import RTO from './pages/RTO/RTO'
 import RPMPage from './pages/RPM/RPMPage'
 import HistoricalData from './pages/HistoricalData/HistoricalData'
 import Predictions from './pages/Predictions/Predictions'
 import Maintenance from './pages/Maintenance/Maintenance'
+import PDM from './pages/PDM/PDM'
 import Reporting from './pages/Reporting/Reporting'
 import Checklist from './pages/Checklist/Checklist'
 import AlarmSystems from './pages/Alarms/AlarmSystems'
@@ -50,6 +52,8 @@ function App() {
                       <Route path="/historical" element={<HistoricalData />} />
                       <Route path="/predictions" element={<Predictions />} />
                       <Route path="/maintenance" element={<Maintenance />} />
+                      <Route path="/pdm" element={<PDM />} />
+                      <Route path="/preventive-maintenance" element={<PDM />} />
                       <Route path="/checklist" element={<Checklist />} />
                       <Route path="/alarms" element={<AlarmSystems />} />
                       <Route path="/reporting" element={<Reporting />} />

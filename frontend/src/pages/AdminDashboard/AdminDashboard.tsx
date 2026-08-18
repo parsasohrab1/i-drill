@@ -22,7 +22,7 @@ import {
 } from 'recharts'
 import { sensorDataApi, healthApi, maintenanceApi } from '@/services/api'
 import SystemStatusBar from '@/components/System/SystemStatusBar'
-import { Loading, Card } from '@/components/UI'
+import { Card } from '@/components/UI'
 
 const MOCK_ANALYTICS = {
   current_depth: 5125.0,
@@ -68,9 +68,14 @@ export default function AdminDashboard() {
   const analyticsQuery = useQuery({
     queryKey: ['admin-analytics', 'RIG_01'],
     queryFn: async () => {
-      const res = await sensorDataApi.getAnalytics('RIG_01')
-      return res.data?.summary ?? res.data
+      try {
+        const res = await sensorDataApi.getAnalytics('RIG_01')
+        return res.data?.summary ?? res.data ?? MOCK_ANALYTICS
+      } catch {
+        return MOCK_ANALYTICS
+      }
     },
+    initialData: MOCK_ANALYTICS,
     refetchInterval: 60000,
     retry: 0,
     staleTime: 30000,
@@ -84,10 +89,15 @@ export default function AdminDashboard() {
         const res = await healthApi.detailed()
         return res.data
       } catch {
-        const res = await healthApi.check()
-        return res.data
+        try {
+          const res = await healthApi.check()
+          return res.data
+        } catch {
+          return MOCK_HEALTH
+        }
       }
     },
+    initialData: MOCK_HEALTH,
     refetchInterval: 30000,
     retry: 0,
     staleTime: 15000,
@@ -97,24 +107,25 @@ export default function AdminDashboard() {
   const alertsQuery = useQuery({
     queryKey: ['admin-alerts'],
     queryFn: async () => {
-      const res = await maintenanceApi.getAlerts('RIG_01')
-      return Array.isArray(res.data) ? res.data : []
+      try {
+        const res = await maintenanceApi.getAlerts('RIG_01')
+        return Array.isArray(res.data) ? res.data : []
+      } catch {
+        return []
+      }
     },
+    initialData: [],
     retry: 0,
     staleTime: 20000,
   })
 
   const analytics = analyticsQuery.data || MOCK_ANALYTICS
   const health = healthQuery.data || MOCK_HEALTH
-  // Keep banner stable: only show after first settle, not during refetch flicker
   const usingLocalData =
-    (!analyticsQuery.isLoading && !analyticsQuery.data) ||
-    (!healthQuery.isLoading && !healthQuery.data) ||
-    analyticsQuery.isError
-  const isLoading =
-    (analyticsQuery.isLoading || healthQuery.isLoading) &&
-    !analyticsQuery.data &&
-    !healthQuery.data
+    analyticsQuery.isError ||
+    healthQuery.isError ||
+    analytics === MOCK_ANALYTICS ||
+    !health?.details
   const trendData = useMemo(() => buildTrendPoints(), [])
 
   const alertCount =
@@ -177,19 +188,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {isLoading ? (
-        <div className="space-y-6">
-          <Loading.SkeletonText lines={3} />
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Card key={i} padding="md">
-                <Loading.Skeleton height={60} />
-              </Card>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <>
+      <>
           <SystemStatusBar />
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -403,8 +402,7 @@ export default function AdminDashboard() {
               </Card.Content>
             </Card>
           </div>
-        </>
-      )}
+      </>
     </div>
   )
 }

@@ -25,6 +25,7 @@ import {
   Network,
   HardDrive,
   Package,
+  Bot,
 } from 'lucide-react'
 import { useThemeMode } from '@/context/ThemeContext'
 import { useUserRole, UserRole } from '@/context/RoleContext'
@@ -80,7 +81,7 @@ const menuSections: MenuSection[] = [
       { name: 'Connection', path: '/connection', icon: Network, roles: ['engineer', 'maintenance'] },
       { name: 'Data Loggers', path: '/data-loggers', icon: HardDrive, roles: ['engineer', 'maintenance'] },
       { name: 'Databases', path: '/databases', icon: Database, roles: ['engineer', 'maintenance'] },
-      { name: 'PDM', path: '/pdm', icon: Package, roles: ['engineer', 'maintenance'] },
+      { name: 'PDM / Preventive', path: '/pdm', icon: Package, roles: ['engineer', 'maintenance'] },
     ],
   },
   {

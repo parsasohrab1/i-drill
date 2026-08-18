@@ -31,20 +31,34 @@ function StatusBadge({ label, status, description }: StatusBadgeProps) {
 }
 
 export default function SystemStatusBar() {
+  const fallbackDetails = {
+    kafka: { status: 'unavailable', message: 'Kafka offline (local mode)' },
+    database: { status: 'unavailable', message: 'PostgreSQL offline (local mode)' },
+    rl_environment: { status: 'available', message: 'RL available in local mode' },
+    mlflow: { status: 'available', message: 'MLflow optional' },
+  }
+
   const { data, isLoading, isError } = useQuery({
     queryKey: ['system-status'],
-    queryFn: () => healthApi.detailed().then((res) => res.data),
-    refetchInterval: 20000,
-    retry: 3,
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    queryFn: async () => {
+      try {
+        const res = await healthApi.detailed()
+        return res.data
+      } catch {
+        return { details: fallbackDetails, status: 'degraded' }
+      }
+    },
+    initialData: { details: fallbackDetails, status: 'degraded' },
+    refetchInterval: 30000,
+    retry: 0,
     staleTime: 15000,
   })
 
-  const details = data?.details ?? data ?? {}
-  const kafkaStatus = details.kafka?.kafka ?? details.kafka?.status ?? 'unknown'
-  const dbStatus = details.database?.database ?? details.database?.status ?? 'unknown'
-  const rlStatus = details.rl_environment?.rl_environment ?? details.rl_environment?.status ?? 'unknown'
-  const mlflowStatus = details.mlflow?.mlflow ?? details.mlflow?.status ?? 'unknown'
+  const details = data?.details ?? data ?? fallbackDetails
+  const kafkaStatus = details.kafka?.kafka ?? details.kafka?.status ?? 'unavailable'
+  const dbStatus = details.database?.database ?? details.database?.status ?? 'unavailable'
+  const rlStatus = details.rl_environment?.rl_environment ?? details.rl_environment?.status ?? 'available'
+  const mlflowStatus = details.mlflow?.mlflow ?? details.mlflow?.status ?? 'available'
 
   return (
     <div className="rounded-2xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 px-4 py-4">

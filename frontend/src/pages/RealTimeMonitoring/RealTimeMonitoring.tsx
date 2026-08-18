@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { Activity, Zap, TrendingUp, AlertCircle, Thermometer, Gauge, Droplets, Wind, Eye } from 'lucide-react'
 import { useWebSocket } from '@/hooks/useWebSocket'
 import { useAuth } from '@/context/AuthContext'
+import { formatWithUnit, getUnit, labelWithUnit } from '@/utils/units'
 
 interface SensorData {
   timestamp: string
@@ -37,24 +38,26 @@ interface SensorRange {
 }
 
 const SENSOR_RANGES: Record<string, SensorRange> = {
-  wob: { min: 40000, max: 50000, unit: 'lbs' },
-  rpm: { min: 120, max: 180, unit: 'rpm' },
-  torque: { min: 7000, max: 9000, unit: 'ft-lbs' },
-  rop: { min: 20, max: 30, unit: 'ft/hr' },
-  mud_flow: { min: 600, max: 700, unit: 'gpm' },
-  mud_pressure: { min: 2500, max: 3000, unit: 'psi' },
-  mud_temperature: { min: 70, max: 85, unit: '°C' },
-  bit_temperature: { min: 100, max: 120, unit: '°C' },
-  motor_temperature: { min: 80, max: 100, unit: '°C' },
-  surface_temperature: { min: 20, max: 35, unit: '°C' },
-  internal_temperature: { min: 90, max: 110, unit: '°C' },
-  pump_pressure: { min: 3000, max: 3500, unit: 'psi' },
-  annulus_pressure: { min: 2300, max: 2700, unit: 'psi' },
-  standpipe_pressure: { min: 2800, max: 3200, unit: 'psi' },
-  casing_pressure: { min: 2200, max: 2600, unit: 'psi' },
-  flow_in: { min: 600, max: 700, unit: 'gpm' },
-  flow_out: { min: 590, max: 690, unit: 'gpm' },
-  hook_load: { min: 120000, max: 135000, unit: 'lbs' },
+  wob: { min: 40000, max: 50000, unit: getUnit('wob') },
+  rpm: { min: 120, max: 180, unit: getUnit('rpm') },
+  torque: { min: 7000, max: 9000, unit: getUnit('torque') },
+  rop: { min: 20, max: 30, unit: getUnit('rop') },
+  mud_flow: { min: 600, max: 700, unit: getUnit('mud_flow') },
+  mud_pressure: { min: 2500, max: 3000, unit: getUnit('mud_pressure') },
+  mud_temperature: { min: 70, max: 85, unit: getUnit('mud_temperature') },
+  bit_temperature: { min: 100, max: 120, unit: getUnit('bit_temperature') },
+  motor_temperature: { min: 80, max: 100, unit: getUnit('motor_temperature') },
+  surface_temperature: { min: 20, max: 35, unit: getUnit('surface_temperature') },
+  internal_temperature: { min: 90, max: 110, unit: getUnit('internal_temperature') },
+  pump_pressure: { min: 3000, max: 3500, unit: getUnit('pump_pressure') },
+  annulus_pressure: { min: 2300, max: 2700, unit: getUnit('annulus_pressure') },
+  standpipe_pressure: { min: 2800, max: 3200, unit: getUnit('standpipe_pressure') },
+  casing_pressure: { min: 2200, max: 2600, unit: getUnit('casing_pressure') },
+  flow_in: { min: 600, max: 700, unit: getUnit('flow_in') },
+  flow_out: { min: 590, max: 690, unit: getUnit('flow_out') },
+  hook_load: { min: 120000, max: 135000, unit: getUnit('hook_load') },
+  depth: { min: 0, max: 20000, unit: getUnit('depth') },
+  block_position: { min: 0, max: 2000, unit: getUnit('block_position') },
 }
 
 // Get anomaly status for a sensor
@@ -263,29 +266,29 @@ export default function RealTimeMonitoring() {
   // Main stats cards with anomaly detection
   const mainStatsCards = [
     {
-      label: 'Current Depth',
-      value: latestData ? `${latestData.depth.toFixed(1)} ft` : '--',
+      label: labelWithUnit('Current Depth', 'depth'),
+      value: latestData ? formatWithUnit(latestData.depth, 'depth', 1) : '--',
       icon: TrendingUp,
       color: 'bg-blue-500',
       anomalyStatus: 'normal' as const,
     },
     {
-      label: 'WOB',
-      value: latestData ? `${latestData.wob.toFixed(0)} lbs` : '--',
+      label: labelWithUnit('WOB', 'wob'),
+      value: latestData ? formatWithUnit(latestData.wob, 'wob', 0) : '--',
       icon: Activity,
       color: 'bg-green-500',
       anomalyStatus: latestData ? getAnomalyStatus('wob', latestData.wob) : 'normal' as const,
     },
     {
-      label: 'RPM',
-      value: latestData ? `${latestData.rpm.toFixed(0)}` : '--',
+      label: labelWithUnit('RPM', 'rpm'),
+      value: latestData ? formatWithUnit(latestData.rpm, 'rpm', 0) : '--',
       icon: Zap,
       color: 'bg-yellow-500',
       anomalyStatus: latestData ? getAnomalyStatus('rpm', latestData.rpm) : 'normal' as const,
     },
     {
-      label: 'ROP',
-      value: latestData ? `${latestData.rop.toFixed(1)} ft/hr` : '--',
+      label: labelWithUnit('ROP', 'rop'),
+      value: latestData ? formatWithUnit(latestData.rop, 'rop', 1) : '--',
       icon: Activity,
       color: 'bg-purple-500',
       anomalyStatus: latestData ? getAnomalyStatus('rop', latestData.rop) : 'normal' as const,

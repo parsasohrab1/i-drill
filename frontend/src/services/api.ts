@@ -8,6 +8,7 @@ export const api = axios.create({
     'Content-Type': 'application/json',
   },
   withCredentials: true, // Important: include cookies in all requests
+  timeout: 8000, // Avoid endless loading when backend/DB hangs
 })
 
 // Request interceptor - tokens are now in httpOnly cookies, no need to add Authorization header
@@ -244,6 +245,7 @@ export const controlApi = {
     parameter: string
     value: number | string
     auto_execute?: boolean
+    metadata?: Record<string, unknown>
   }) => api.post('/control/apply-change', data),
 
   getChangeHistory: (rigId?: string, limit = 50) =>
@@ -252,5 +254,26 @@ export const controlApi = {
   approveChange: (changeId: string) => api.post(`/control/change/${changeId}/approve`),
 
   rejectChange: (changeId: string) => api.post(`/control/change/${changeId}/reject`),
+}
+
+// Real-time Optimization API
+export const optimizationApi = {
+  getRecommendations: (rigId: string) =>
+    api.get(`/optimization/realtime/recommendations/${rigId}`),
+
+  getRlRecommendation: (rigId: string) =>
+    api.get(`/optimization/realtime/rl/recommendation/${rigId}`),
+
+  getSummary: (rigId: string) =>
+    api.get(`/optimization/realtime/summary/${rigId}`),
+
+  getMonitoringStatus: () =>
+    api.get('/optimization/realtime/monitoring/status'),
+
+  startMonitoring: () =>
+    api.post('/optimization/realtime/monitoring/start'),
+
+  stopMonitoring: () =>
+    api.post('/optimization/realtime/monitoring/stop'),
 }
 

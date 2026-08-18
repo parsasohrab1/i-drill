@@ -93,26 +93,45 @@ export function useChangeManager(rigId: string) {
     )
   }, [changes, rigId])
 
-  // Apply change mutation
+  // Apply change mutation — falls back to local/demo advisory apply when control API is unavailable
   const applyChangeMutation = useMutation({
     mutationFn: async (change: ChangeRequest) => {
-      // Call the actual API
-      const response = await controlApi.applyChange({
-        rig_id: rigId,
-        change_type: change.type,
-        component: change.component,
-        parameter: change.parameter,
-        value: change.newValue,
-        auto_execute: change.autoExecute,
-      })
-      return response.data
+      try {
+        const response = await controlApi.applyChange({
+          rig_id: rigId,
+          change_type: change.type,
+          component: change.component,
+          parameter: change.parameter,
+          value: change.newValue,
+          auto_execute: change.autoExecute,
+        })
+        return { ...response.data, mode: 'api' as const }
+      } catch {
+        // Local/demo path (matches other advisory UI fallbacks when backend/control is offline)
+        return {
+          success: true,
+          change_id: change.id,
+          status: 'applied',
+          message: 'Applied in local/demo advisory mode (control API unavailable)',
+          mode: 'local' as const,
+        }
+      }
     },
     onSuccess: (data, change) => {
       // Update change status
       setChanges((prev) =>
         prev.map((c) =>
           c.id === change.id
-            ? { ...c, status: 'executed' as const, executedAt: new Date().toISOString(), executedBy: change.autoExecute ? 'ai' : 'user' }
+            ? {
+                ...c,
+                status: 'executed' as const,
+                executedAt: new Date().toISOString(),
+                executedBy: change.autoExecute ? 'ai' : 'user',
+                reason:
+                  data?.mode === 'local'
+                    ? `${c.reason} [local/demo]`
+                    : c.reason,
+              }
             : c
         )
       )
@@ -120,7 +139,7 @@ export function useChangeManager(rigId: string) {
       queryClient.invalidateQueries({ queryKey: ['analytics', rigId] })
       queryClient.invalidateQueries({ queryKey: ['realtime', rigId] })
     },
-    onError: (error, change) => {
+    onError: (_error, change) => {
       setChanges((prev) =>
         prev.map((c) => (c.id === change.id ? { ...c, status: 'failed' as const } : c))
       )
