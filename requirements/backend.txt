@@ -58,12 +58,19 @@ sniffio==1.3.1
 # ===== Data Processing =====
 pandas==2.3.1
 # numpy comes in transitively via pandas. scikit-learn+scipy (not the rest
-# of requirements/ml.txt's PyTorch/CUDA/MLflow toolchain - see the root
+# of requirements/ml.txt's OpenCV/MLflow/etc. toolchain - see the root
 # Dockerfile's comment) are needed directly here for
 # PredictiveMaintenanceService's Isolation Forest equipment anomaly
 # detection; both are small, CPU-only wheels (~10s to install).
 scikit-learn>=1.5.0,<1.8.0
 scipy>=1.13.0,<2.0.0
+# torch is required for real LSTM/Transformer/CNN-LSTM RUL inference
+# (PredictionService, src/rul_prediction/models.py) but is intentionally
+# NOT listed here: it's installed in the root Dockerfile from the
+# CPU-only wheel index (torch's default PyPI build pulls in multi-GB CUDA
+# libraries this image never uses). Running the backend outside Docker
+# needs `pip install torch --index-url https://download.pytorch.org/whl/cpu`
+# separately for real RUL predictions to work.
 reportlab==4.1.0
 
 # ===== Monitoring & Metrics =====

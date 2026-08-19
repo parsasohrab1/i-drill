@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   Activity,
@@ -12,6 +13,10 @@ import {
   Gauge,
   Wrench,
   Cpu,
+  Layers,
+  Radio,
+  BookOpen,
+  ArrowRight,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -52,6 +57,37 @@ const MOCK_HEALTH = {
     mlflow: { status: 'available', message: 'Optional ML tracking' },
   },
 }
+
+const QUICK_LINKS = [
+  {
+    path: '/equipment',
+    icon: Wrench,
+    title: 'Equipment Monitoring',
+    description: 'Normal-range status, RUL, and mud pump A/B auto-failover for every rig-top component',
+    color: 'from-cyan-500 to-cyan-600',
+  },
+  {
+    path: '/lwd-mwd',
+    icon: Layers,
+    title: 'LWD/MWD',
+    description: 'Live formation-evaluation data (gamma ray, resistivity, density, porosity)',
+    color: 'from-indigo-500 to-indigo-600',
+  },
+  {
+    path: '/scada-data',
+    icon: Radio,
+    title: 'SCADA/PLC Raw Data',
+    description: 'The full field-instrumentation feed with rule-based range checks and anomaly/RUL cross-references',
+    color: 'from-teal-500 to-teal-600',
+  },
+  {
+    path: '/user-guide',
+    icon: BookOpen,
+    title: 'User Guide',
+    description: 'Algorithms, hardware, protocols, and technology stack behind i-Drill',
+    color: 'from-slate-500 to-slate-600',
+  },
+]
 
 function buildTrendPoints() {
   const now = Date.now()
@@ -173,6 +209,28 @@ export default function AdminDashboard() {
             ? new Date(analytics.last_updated).toLocaleTimeString()
             : new Date().toLocaleTimeString()}
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {QUICK_LINKS.map((link) => {
+          const Icon = link.icon
+          return (
+            <Link
+              key={link.path}
+              to={link.path}
+              className={`group rounded-2xl p-5 bg-gradient-to-br ${link.color} text-white shadow-sm hover:shadow-lg transition-shadow`}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="bg-white/20 p-2.5 rounded-xl">
+                  <Icon className="w-5 h-5" />
+                </div>
+                <ArrowRight className="w-4 h-4 opacity-70 group-hover:translate-x-1 transition-transform" />
+              </div>
+              <div className="font-semibold mb-1">{link.title}</div>
+              <div className="text-xs text-white/80 leading-snug">{link.description}</div>
+            </Link>
+          )
+        })}
       </div>
 
       {usingLocalData && (

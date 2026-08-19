@@ -63,7 +63,7 @@ const SECTIONS: Section[] = [
     icon: Cpu,
     content: (
       <div className="space-y-2">
-        <Row label="RUL prediction" value="LSTM / Transformer / CNN-LSTM models (PyTorch) - optional, requires the ML toolchain" />
+        <Row label="RUL prediction" value="LSTM / Transformer / CNN-LSTM models (PyTorch, bundled in the backend image) - a real prediction still requires a trained model checkpoint; without one, RUL is reported as unavailable rather than showing an untrained model's output" />
         <Row label="Anomaly detection" value="Isolation Forest (scikit-learn), per-equipment, trained on rolling historical windows" />
         <Row label="Reinforcement learning" value="PPO / SAC agents (Stable-Baselines3) trained against a physics-based drilling environment for real-time drilling optimization" />
         <Row label="Formation/DVR validation" value="Rule-based Data Validation & Reconciliation (DVR) pipeline for reconciling and flagging sensor records" />
@@ -197,7 +197,9 @@ export default function UserGuide() {
           Any panel showing simulated or demo data is labeled as such in the UI. RUL predictions and Isolation
           Forest anomaly scores are only shown once the underlying models are actually available and have
           produced a real result - a component with no data yet is shown as "unavailable", never a fabricated
-          number.
+          number. This also applies to RUL specifically: PyTorch is bundled so the LSTM/Transformer/CNN-LSTM
+          models can run, but until a trained checkpoint is placed in the model directory, RUL is reported as
+          unavailable rather than showing the meaningless output of an untrained network.
         </p>
       </div>
     </div>

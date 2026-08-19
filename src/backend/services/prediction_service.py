@@ -81,6 +81,7 @@ class PredictionService:
         else:
             self.device = None
         self.loaded_models = {}
+        self.loaded_models_trained: Dict[str, bool] = {}
         if TORCH_AVAILABLE:
             self._ensure_model_dir()
     
@@ -136,14 +137,27 @@ class PredictionService:
                 }
             
             # Load or create model
-            model = self._load_or_create_model(model_type)
+            model, is_trained = self._load_or_create_model(model_type)
             if model is None:
                 return {
                     'success': False,
                     'predictions': [],
                     'message': 'Failed to load model'
                 }
-            
+            if not is_trained:
+                # An untrained, randomly-initialized network's output is
+                # noise, not a prediction - never surface it as if it were
+                # real. Report unavailable instead of a fabricated number.
+                return {
+                    'success': False,
+                    'predictions': [],
+                    'message': (
+                        f"No trained {model_type} checkpoint found in '{self.model_dir}' "
+                        "(or MLflow registry) - RUL prediction is unavailable until a "
+                        "trained model is deployed."
+                    )
+                }
+
             # Prepare input data
             input_data = self._prepare_input_data(sensor_data, lookback_window)
             if input_data is None:
@@ -210,25 +224,28 @@ class PredictionService:
     
     def _load_or_create_model(self, model_type: str):
         """
-        Load an existing model or create a new one if not found.
-        
+        Load an existing trained model, or fall back to a freshly
+        initialized (untrained) one.
+
         Attempts to load models in this order:
         1. From memory cache (if already loaded)
         2. From MLflow model registry
         3. From local file system
-        4. Create a new untrained model (for testing/demo only)
-        
+        4. Create a new untrained model (for testing/demo only - flagged
+           as untrained so callers never mistake its output for a real
+           prediction)
+
         Args:
             model_type: Type of model to load ('lstm', 'transformer', 'cnn_lstm')
-            
+
         Returns:
-            Loaded PyTorch model instance, or None if loading fails
+            Tuple of (model, is_trained). model is None if loading fails.
         """
         try:
             # Check if model is already loaded
             if model_type in self.loaded_models:
-                return self.loaded_models[model_type]
-            
+                return self.loaded_models[model_type], self.loaded_models_trained.get(model_type, False)
+
             # Try MLflow registry
             if mlflow_service:
                 registry_model = mlflow_service.load_pytorch_model(model_type)
@@ -238,29 +255,32 @@ class PredictionService:
                             registry_model = registry_model.to(self.device)
                         registry_model.eval()
                         self.loaded_models[model_type] = registry_model
-                        return registry_model
+                        self.loaded_models_trained[model_type] = True
+                        return registry_model, True
                     except Exception as e:
                         logger.warning(f"Failed to prepare MLflow model '{model_type}': {e}")
-            
+
             # Try to load from file
             model_path = Path(self.model_dir) / f"{model_type}_rul_model.pth"
             if model_path.exists():
                 model = torch.load(model_path, map_location=self.device)
                 self.loaded_models[model_type] = model
-                return model
-            
+                self.loaded_models_trained[model_type] = True
+                return model, True
+
             # Create a new model (for demo/testing)
             # In production, this should fail if no model exists
-            logger.warning(f"No trained model found for {model_type}, creating new model")
+            logger.warning(f"No trained model found for {model_type}, creating new (untrained) model")
             input_dim = 15  # Number of sensor features
             model = create_model(model_type, input_dim)
             model.to(self.device)
             self.loaded_models[model_type] = model
-            return model
-            
+            self.loaded_models_trained[model_type] = False
+            return model, False
+
         except Exception as e:
             logger.error(f"Error loading model {model_type}: {e}")
-            return None
+            return None, False
     
     def _prepare_input_data(self, sensor_data: List[Dict[str, Any]], lookback_window: int) -> Optional[np.ndarray]:
         """
