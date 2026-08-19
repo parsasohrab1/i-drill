@@ -219,6 +219,7 @@ export default function ScadaRawData() {
                           {compInfo?.rul && (
                             <div className="text-xs text-slate-400 mt-0.5">
                               RUL: {compInfo.rul.predicted_rul?.toFixed(0)}h ({compInfo.rul.severity})
+                              {compInfo.rul.is_heuristic && ' · trend estimate'}
                             </div>
                           )}
                         </td>

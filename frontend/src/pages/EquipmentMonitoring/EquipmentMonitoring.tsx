@@ -298,19 +298,26 @@ export default function EquipmentMonitoring() {
               <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
                 <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">RUL</div>
                 {rul ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold">{rul.predicted_rul?.toFixed(0)}h</span>
-                    <span
-                      className={`text-xs px-2 py-0.5 rounded-full ${
-                        rul.severity === 'critical' || rul.severity === 'high'
-                          ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
-                          : rul.severity === 'medium' || rul.severity === 'low'
-                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-                      }`}
-                    >
-                      {RUL_TIER_LABEL[rul.severity] || rul.severity}
-                    </span>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold">{rul.predicted_rul?.toFixed(0)}h</span>
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full ${
+                          rul.severity === 'critical' || rul.severity === 'high'
+                            ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+                            : rul.severity === 'medium' || rul.severity === 'low'
+                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
+                        }`}
+                      >
+                        {RUL_TIER_LABEL[rul.severity] || rul.severity}
+                      </span>
+                    </div>
+                    {rul.is_heuristic && (
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        Statistical trend estimate (no trained ML model deployed)
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <span className="text-xs text-slate-400">

@@ -82,8 +82,96 @@ class PredictiveMaintenanceService:
         
         # RUL cache
         self.rul_cache: Dict[str, Dict[str, Any]] = {}  # rig_id -> component -> RUL data
-        
+
         logger.info("Predictive maintenance service initialized")
+
+    # Maps a component to the persisted SensorData field used as its
+    # degradation proxy, and that field's real engineering normal-operating
+    # range (mirrored from the Equipment Monitoring frontend's ranges) -
+    # used only as a last-resort heuristic when no trained RUL model is
+    # available. Components whose relevant field isn't actually persisted
+    # to SensorData (top_drive/motor_temperature, crown_block/block_position,
+    # power_system/power_consumption, drill_bit/bit_temperature, bop) are
+    # intentionally omitted - there is no real historical signal to compute
+    # a trend from, so they correctly stay "unavailable" instead of getting
+    # a fabricated estimate.
+    _COMPONENT_TREND_FIELD = {
+        "mud_pump": ("mud_pressure", 2500.0, 3200.0),
+        "rotary_table": ("rpm", 60.0, 200.0),
+        "drawworks": ("hook_load", 100000.0, 140000.0),
+        "shale_shaker": ("vibration", 0.0, 3.5),
+        "mud_system": ("mud_flow", 600.0, 700.0),
+    }
+
+    def _estimate_rul_trend(self, component: str, sensor_data: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        """
+        Fallback RUL estimate for when no trained ML model is available:
+        fits a linear trend to the component's real historical readings
+        and extrapolates the time until that trend would cross its normal
+        operating boundary. This is a deterministic statistical estimate
+        computed from real data, not a machine-learning prediction -
+        callers must label it as such (model_type == "heuristic_trend" in
+        the result this feeds).
+
+        Returns None (never a guess) if there's no mapped field for this
+        component, not enough real datapoints, or no meaningful
+        degradation trend to extrapolate.
+        """
+        mapping = self._COMPONENT_TREND_FIELD.get(component)
+        if not mapping:
+            return None
+        field, low, high = mapping
+
+        points = []
+        for row in sensor_data:
+            value = row.get(field)
+            ts = row.get("timestamp")
+            if value is None or ts is None:
+                continue
+            try:
+                t = datetime.fromisoformat(ts)
+            except (TypeError, ValueError):
+                continue
+            points.append((t, float(value)))
+
+        if len(points) < 10:
+            return None
+
+        points.sort(key=lambda p: p[0])
+        t0 = points[0][0]
+        x = np.array([(t - t0).total_seconds() / 3600.0 for t, _ in points])  # hours since first point
+        y = np.array([v for _, v in points])
+
+        if np.ptp(x) <= 0:
+            return None
+
+        slope, intercept = np.polyfit(x, y, 1)
+        current_value = y[-1]
+
+        y_pred = slope * x + intercept
+        ss_res = np.sum((y - y_pred) ** 2)
+        ss_tot = np.sum((y - np.mean(y)) ** 2)
+        r_squared = 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0
+        confidence = max(0.0, min(1.0, r_squared))
+
+        span = high - low
+        # Treat near-zero drift (under 0.1% of the operating span per day)
+        # as "no meaningful degradation trend" rather than extrapolating
+        # noise into a wild RUL number.
+        if span <= 0 or abs(slope) < span * 0.001 / 24.0:
+            return None
+
+        boundary = high if slope > 0 else low
+        distance = boundary - current_value
+        predicted_rul = 0.0 if distance <= 0 else distance / abs(slope)
+        # Extrapolating years into the future from a short observation
+        # window isn't a meaningful RUL estimate either - cap it.
+        predicted_rul = min(predicted_rul, 24 * 365.0)
+
+        return {
+            "predicted_rul": round(float(predicted_rul), 1),
+            "confidence": round(float(confidence), 2),
+        }
     
     def predict_rul_realtime(
         self,
@@ -134,39 +222,51 @@ class PredictiveMaintenanceService:
                 model_type=model_type,
                 lookback_window=lookback_window
             )
-            
+
+            is_heuristic = False
             if not result.get("success"):
-                return result
-            
-            predictions = result.get("predictions", [])
-            if not predictions:
-                return {
-                    "success": False,
-                    "message": "No predictions returned",
-                    "predicted_rul": None
-                }
-            
-            prediction = predictions[0]
-            predicted_rul = prediction.get("predicted_rul", 0)
-            confidence = prediction.get("confidence", 0)
-            
+                # No trained ML model available - fall back to a real,
+                # non-fabricated trend-extrapolation estimate instead of
+                # always reporting "unavailable".
+                heuristic = self._estimate_rul_trend(component, sensor_data)
+                if heuristic is None:
+                    return result
+                predicted_rul = heuristic["predicted_rul"]
+                confidence = heuristic["confidence"]
+                is_heuristic = True
+                model_type = "heuristic_trend"
+            else:
+                predictions = result.get("predictions", [])
+                if not predictions:
+                    return {
+                        "success": False,
+                        "message": "No predictions returned",
+                        "predicted_rul": None
+                    }
+                prediction = predictions[0]
+                predicted_rul = prediction.get("predicted_rul", 0)
+                confidence = prediction.get("confidence", 0)
+
             # Determine alert severity
             severity = self._get_rul_severity(predicted_rul)
             
             # Generate recommendation
             recommendation = self._generate_rul_recommendation(predicted_rul, component)
-            
+            if is_heuristic:
+                recommendation = f"{recommendation} (statistical trend estimate - no trained ML model deployed)"
+
             # Update cache
             if rig_id not in self.rul_cache:
                 self.rul_cache[rig_id] = {}
-            
+
             self.rul_cache[rig_id][component] = {
                 "predicted_rul": predicted_rul,
                 "confidence": confidence,
                 "severity": severity,
                 "recommendation": recommendation,
                 "timestamp": datetime.now().isoformat(),
-                "model_type": model_type
+                "model_type": model_type,
+                "is_heuristic": is_heuristic,
             }
             
             # Save to database
@@ -202,9 +302,10 @@ class PredictiveMaintenanceService:
                 "severity": severity,
                 "recommendation": recommendation,
                 "model_type": model_type,
+                "is_heuristic": is_heuristic,
                 "timestamp": datetime.now().isoformat()
             }
-        
+
         except Exception as e:
             logger.error(f"Error predicting RUL: {e}")
             return {
