@@ -15,13 +15,17 @@ export interface FieldRange {
 }
 
 export const FIELD_RANGES: Record<string, FieldRange> = {
-  wob: { min: 10, max: 40 },
+  // wob/torque/rop/mud_temperature match RealTimeMonitoring.tsx's
+  // SENSOR_RANGES (this app's other canonical range table); the rest
+  // match Equipment Monitoring's EQUIPMENT ranges, per the module doc
+  // comment above.
+  wob: { min: 40000, max: 50000 },
   rpm: { min: 60, max: 200 },
-  torque: { min: 5000, max: 25000 },
-  rop: { min: 20, max: 150 },
+  torque: { min: 7000, max: 9000 },
+  rop: { min: 20, max: 30 },
   mud_flow_rate: { min: 600, max: 700 },
   mud_pressure: { min: 2500, max: 3200 },
-  mud_temperature: { min: 30, max: 70 },
+  mud_temperature: { min: 70, max: 85 },
   mud_density: { min: 1000, max: 1600 },
   mud_viscosity: { min: 30, max: 60 },
   mud_ph: { min: 8, max: 11 },

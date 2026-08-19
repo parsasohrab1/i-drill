@@ -41,10 +41,10 @@ const EQUIPMENT: EquipmentDef[] = [
   { id: 'top_drive', label: 'Top Drive', icon: Disc3, readingKey: 'motor_temperature', readingLabel: 'Motor Temperature', unit: '°C', range: { min: 60, max: 100 } },
   { id: 'rotary_table', label: 'Rotary Table', icon: Disc3, readingKey: 'rpm', readingLabel: 'RPM', unit: 'rpm', range: { min: 60, max: 200 } },
   { id: 'drawworks', label: 'Drawworks', icon: Anchor, readingKey: 'hook_load', readingLabel: 'Hook Load', unit: 'lbs', range: { min: 100000, max: 140000 } },
-  { id: 'shale_shaker', label: 'Shale Shaker', icon: Waves, readingKey: 'vibration', readingLabel: 'Vibration', unit: 'g', range: { min: 0, max: 3.5 }, isProxyReading: true },
+  { id: 'shale_shaker', label: 'Shale Shaker', icon: Waves, readingKey: 'vibration_level', readingLabel: 'Vibration', unit: 'g', range: { min: 0, max: 3.5 }, isProxyReading: true },
   { id: 'crown_block', label: 'Crown Block', icon: Layers, readingKey: 'block_position', readingLabel: 'Block Position', unit: 'ft', range: { min: 0, max: 200 }, isProxyReading: true },
   { id: 'bop', label: 'BOP', icon: ShieldAlert, readingKey: 'status', readingLabel: 'Status', unit: '', range: { min: 0, max: 0 } },
-  { id: 'mud_system', label: 'Mud System', icon: Droplets, readingKey: 'mud_flow', readingLabel: 'Flow Rate', unit: 'gpm', range: { min: 600, max: 700 } },
+  { id: 'mud_system', label: 'Mud System', icon: Droplets, readingKey: 'mud_flow_rate', readingLabel: 'Flow Rate', unit: 'gpm', range: { min: 600, max: 700 } },
   { id: 'power_system', label: 'Power System', icon: Zap, readingKey: 'power_consumption', readingLabel: 'Power Draw', unit: 'kW', range: { min: 100, max: 300 } },
   { id: 'drill_bit', label: 'Drill Bit', icon: Cog, readingKey: 'bit_temperature', readingLabel: 'Bit Temperature', unit: '°C', range: { min: 80, max: 130 } },
 ]

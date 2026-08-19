@@ -40,7 +40,14 @@ export function useChangeManager(rigId: string) {
       if (saved) {
         try {
           const parsed = JSON.parse(saved)
-          setChanges(Array.isArray(parsed) ? parsed : [])
+          // Comparing against the raw stored string (rather than always
+          // setting the freshly-parsed array) avoids handing React a new
+          // array reference when nothing actually changed. Without this,
+          // the "save changes" effect below re-dispatches
+          // localStorageChange every time this setter fires, and this
+          // handler reacts to its own dispatch by calling setChanges
+          // again - an infinite same-tab update loop.
+          setChanges((prev) => (JSON.stringify(prev) === saved ? prev : (Array.isArray(parsed) ? parsed : prev)))
         } catch (e) {
           // Ignore parse errors
           console.error('Error parsing changes from localStorage:', e)
@@ -55,7 +62,8 @@ export function useChangeManager(rigId: string) {
       if (e.key === `changes-${rigId}` && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue)
-          setChanges(Array.isArray(parsed) ? parsed : [])
+          const newValue = e.newValue
+          setChanges((prev) => (JSON.stringify(prev) === newValue ? prev : (Array.isArray(parsed) ? parsed : prev)))
         } catch (error) {
           console.error('Error parsing changes from storage event:', error)
         }

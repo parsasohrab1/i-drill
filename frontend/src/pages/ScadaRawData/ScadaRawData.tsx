@@ -24,7 +24,7 @@ const FIELD_GROUPS: Array<{ title: string; fields: Array<{ key: string; label: s
     title: 'Drilling Parameters',
     fields: [
       { key: 'depth', label: 'Depth', unit: 'ft' },
-      { key: 'wob', label: 'Weight on Bit', unit: 'klbs' },
+      { key: 'wob', label: 'Weight on Bit', unit: 'lbs' },
       { key: 'rpm', label: 'RPM', unit: 'rpm' },
       { key: 'torque', label: 'Torque', unit: 'ft-lbs' },
       { key: 'rop', label: 'Rate of Penetration', unit: 'ft/hr' },
