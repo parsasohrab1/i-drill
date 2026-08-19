@@ -22,6 +22,8 @@ import Login from './pages/Login/Login'
 import PDM from './pages/PDM/PDM'
 import LWDMWD from './pages/LWDMWD/LWDMWD'
 import EquipmentMonitoring from './pages/EquipmentMonitoring/EquipmentMonitoring'
+import ScadaRawData from './pages/ScadaRawData/ScadaRawData'
+import UserGuide from './pages/UserGuide/UserGuide'
 import ComingSoon from './pages/ComingSoon/ComingSoon'
 
 function App() {
@@ -60,6 +62,8 @@ function App() {
                       <Route path="/pdm" element={<PDM />} />
                       <Route path="/lwd-mwd" element={<LWDMWD />} />
                       <Route path="/equipment" element={<EquipmentMonitoring />} />
+                      <Route path="/scada-data" element={<ScadaRawData />} />
+                      <Route path="/user-guide" element={<UserGuide />} />
                       <Route path="/graph-analysis" element={<ComingSoon title="Graph Analysis" />} />
                       <Route path="/3d-analysis" element={<ComingSoon title="3D Analysis" />} />
                       <Route path="/connection" element={<ComingSoon title="Connection" />} />

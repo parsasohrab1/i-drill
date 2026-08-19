@@ -26,6 +26,7 @@ import {
   HardDrive,
   Package,
   Layers,
+  BookOpen,
 } from 'lucide-react'
 import { useThemeMode } from '@/context/ThemeContext'
 import { useUserRole, UserRole } from '@/context/RoleContext'
@@ -103,6 +104,8 @@ const menuSections: MenuSection[] = [
       { name: 'PDM', labelKey: 'nav.pdm', path: '/pdm', icon: Package, roles: ['engineer', 'maintenance'] },
       { name: 'LWD/MWD', labelKey: 'nav.lwdMwd', path: '/lwd-mwd', icon: Layers, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
       { name: 'Equipment', labelKey: 'nav.equipment', path: '/equipment', icon: Wrench, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'SCADA Raw Data', labelKey: 'nav.scadaData', path: '/scada-data', icon: Radio, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'User Guide', labelKey: 'nav.userGuide', path: '/user-guide', icon: BookOpen, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
     ],
   },
   {
