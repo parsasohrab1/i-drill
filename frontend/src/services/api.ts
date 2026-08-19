@@ -108,6 +108,11 @@ export const sensorDataApi = {
   getAnalytics: (rigId: string) => api.get(`/sensor-data/analytics/${rigId}`),
 }
 
+// Equipment Monitoring API
+export const equipmentApi = {
+  getStatus: (rigId: string) => api.get(`/equipment/status/${rigId}`),
+}
+
 // Predictions API
 export const predictionsApi = {
   predictRUL: (data: {

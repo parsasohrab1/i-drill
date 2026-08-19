@@ -771,7 +771,53 @@ class DataService:
         except Exception as e:
             logger.error(f"Error saving RUL prediction: {e}")
             return None
-    
+
+    def save_anomaly_detection(self, data: Dict[str, Any]) -> Optional[int]:
+        """
+        Save an anomaly detection result to the database.
+
+        Args:
+            data: dict with rig_id, component, is_anomaly, anomaly_score,
+                sensor_data, detection_method (as produced by
+                PredictiveMaintenanceService.detect_anomalies_isolation_forest)
+
+        Returns:
+            Created record ID if successful, None otherwise
+        """
+        if not self._db_ready():
+            return None
+        try:
+            anomaly_score = data.get('anomaly_score', 0.0)
+            if anomaly_score < -0.5:
+                severity = 'critical'
+            elif anomaly_score < -0.3:
+                severity = 'high'
+            elif anomaly_score < -0.1:
+                severity = 'medium'
+            else:
+                severity = 'low'
+
+            record = AnomalyDetectionDB(
+                rig_id=data['rig_id'],
+                is_anomaly=data.get('is_anomaly', True),
+                anomaly_score=anomaly_score,
+                severity=severity,
+                affected_parameters={
+                    'component': data.get('component'),
+                    'detection_method': data.get('detection_method'),
+                    'sensor_data': data.get('sensor_data'),
+                },
+                description=f"Anomaly in {data.get('component')} (score: {anomaly_score:.3f})",
+            )
+            with self.db_manager.session_scope() as session:
+                session.add(record)
+                session.flush()
+                return record.id
+
+        except Exception as e:
+            logger.error(f"Error saving anomaly detection: {e}")
+            return None
+
     def get_rul_predictions(
         self,
         rig_id: str,

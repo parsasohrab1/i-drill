@@ -45,18 +45,27 @@ class PredictiveMaintenanceService:
         self.monitoring_thread = None
         self.monitoring_interval = 30.0  # Check every 30 seconds
         
-        # RUL thresholds for alerts (hours)
+        # RUL thresholds for alerts (hours). "high"/"medium"/"low" are the
+        # 3-day / 2-week / 30-day staged replacement warnings; "critical"
+        # is an additional, more urgent tier below the 3-day mark.
         self.rul_alert_thresholds = {
             "critical": 24,  # Less than 24 hours
             "high": 72,  # Less than 72 hours (3 days)
-            "medium": 168,  # Less than 168 hours (1 week)
+            "medium": 336,  # Less than 336 hours (2 weeks)
             "low": 720  # Less than 720 hours (30 days)
         }
         
         # Isolation Forest models for each component
         self.isolation_forest_models: Dict[str, IsolationForest] = {}
         self.anomaly_history: Dict[str, deque] = {}  # component -> deque of anomalies
-        
+
+        # Last RUL severity alerted per "{rig_id}_{component}", so the
+        # 30-day/2-week/3-day/critical warnings each fire once when a
+        # component newly crosses into that tier, not every monitoring
+        # cycle (every self.monitoring_interval seconds) for as long as it
+        # stays there.
+        self._last_rul_alert_severity: Dict[str, str] = {}
+
         # Component definitions
         self.components = [
             "drill_bit",
@@ -64,6 +73,8 @@ class PredictiveMaintenanceService:
             "top_drive",
             "drawworks",
             "rotary_table",
+            "shale_shaker",
+            "crown_block",
             "bop",
             "mud_system",
             "power_system"
@@ -171,9 +182,16 @@ class PredictiveMaintenanceService:
             except Exception as e:
                 logger.warning(f"Failed to save RUL prediction to database: {e}")
             
-            # Check if alert should be sent
-            if severity in ["critical", "high"]:
-                self._send_rul_alert(rig_id, component, predicted_rul, severity, recommendation)
+            # Send the 30-day/2-week/3-day/critical alert once per newly
+            # crossed severity tier for this rig+component, not on every
+            # monitoring cycle for as long as it stays in that tier.
+            alert_key = f"{rig_id}_{component}"
+            if severity in ["critical", "high", "medium", "low"]:
+                if self._last_rul_alert_severity.get(alert_key) != severity:
+                    self._send_rul_alert(rig_id, component, predicted_rul, severity, recommendation)
+                    self._last_rul_alert_severity[alert_key] = severity
+            else:
+                self._last_rul_alert_severity.pop(alert_key, None)
             
             return {
                 "success": True,
@@ -215,7 +233,7 @@ class PredictiveMaintenanceService:
         elif predicted_rul < self.rul_alert_thresholds["high"]:
             return f"URGENT: Schedule maintenance for {component} within 24 hours. RUL: {predicted_rul:.1f} hours"
         elif predicted_rul < self.rul_alert_thresholds["medium"]:
-            return f"Schedule maintenance for {component} within 1 week. RUL: {predicted_rul:.1f} hours"
+            return f"Schedule maintenance for {component} within 2 weeks. RUL: {predicted_rul:.1f} hours"
         elif predicted_rul < self.rul_alert_thresholds["low"]:
             return f"Plan maintenance for {component} within 30 days. RUL: {predicted_rul:.1f} hours"
         else:
@@ -237,25 +255,20 @@ class PredictiveMaintenanceService:
                 "title": f"Low RUL Alert: {component}",
                 "message": recommendation,
                 "rig_id": rig_id,
-                "sensor_data_snapshot": {
+                "metadata": {
                     "component": component,
                     "predicted_rul": predicted_rul,
                     "severity": severity
-                },
-                "metadata": {
-                    "component": component,
-                    "predicted_rul": predicted_rul
                 }
             }
-            
-            # Send via alert management service
-            import asyncio
+
+            # create_alert() is a synchronous method (not a coroutine), and
+            # this runs on a plain threading.Thread (see start_monitoring),
+            # not inside an asyncio loop - so this used to fail with either
+            # "no current event loop in thread" or, once past that,
+            # "coroutine expected" from create_task/run_until_complete.
             try:
-                loop = asyncio.get_event_loop()
-                if loop.is_running():
-                    asyncio.create_task(alert_management_service.create_alert(**alert_data))
-                else:
-                    loop.run_until_complete(alert_management_service.create_alert(**alert_data))
+                alert_management_service.create_alert(**alert_data)
             except Exception as e:
                 logger.warning(f"Failed to send RUL alert via alert service: {e}")
             
@@ -483,22 +496,18 @@ class PredictiveMaintenanceService:
                 "title": f"Anomaly Detected: {component}",
                 "message": f"Anomaly detected in {component} (score: {anomaly_score:.3f}). Review sensor data immediately.",
                 "rig_id": rig_id,
-                "sensor_data_snapshot": sensor_data,
                 "metadata": {
                     "component": component,
                     "anomaly_score": anomaly_score,
-                    "detection_method": "isolation_forest"
+                    "detection_method": "isolation_forest",
+                    "sensor_data_snapshot": sensor_data
                 }
             }
-            
-            # Send via alert management service
-            import asyncio
+
+            # See _send_rul_alert: create_alert() is synchronous and this
+            # runs on a plain background thread, not an asyncio loop.
             try:
-                loop = asyncio.get_event_loop()
-                if loop.is_running():
-                    asyncio.create_task(alert_management_service.create_alert(**alert_data))
-                else:
-                    loop.run_until_complete(alert_management_service.create_alert(**alert_data))
+                alert_management_service.create_alert(**alert_data)
             except Exception as e:
                 logger.warning(f"Failed to send anomaly alert via alert service: {e}")
             
@@ -617,6 +626,8 @@ class PredictiveMaintenanceService:
             "top_drive": 12.0,
             "drawworks": 16.0,
             "rotary_table": 6.0,
+            "shale_shaker": 4.0,
+            "crown_block": 10.0,
             "bop": 24.0,
             "mud_system": 8.0,
             "power_system": 12.0

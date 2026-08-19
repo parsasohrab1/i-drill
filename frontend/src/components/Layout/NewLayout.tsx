@@ -102,6 +102,7 @@ const menuSections: MenuSection[] = [
       { name: 'Databases', labelKey: 'nav.databases', path: '/databases', icon: Database, roles: ['engineer', 'maintenance'] },
       { name: 'PDM', labelKey: 'nav.pdm', path: '/pdm', icon: Package, roles: ['engineer', 'maintenance'] },
       { name: 'LWD/MWD', labelKey: 'nav.lwdMwd', path: '/lwd-mwd', icon: Layers, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
+      { name: 'Equipment', labelKey: 'nav.equipment', path: '/equipment', icon: Wrench, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
     ],
   },
   {

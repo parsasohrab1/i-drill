@@ -59,6 +59,7 @@ _EXTENDED_ROUTE_MODULES = [
     "drilling_events",
     "drilling_sessions",
     "enhanced_safety",
+    "equipment_monitoring",
     "kafka_management",
     "performance",
     "protocol_connectors",
@@ -242,7 +243,18 @@ async def lifespan(app: FastAPI):
             logger.info("✅ Backup service started")
     except Exception as e:
         logger.warning(f"Backup service not available: {e}")
-    
+
+    # Start predictive maintenance monitoring (per-equipment RUL +
+    # Isolation Forest anomaly detection, alerts at the 30-day/2-week/
+    # 3-day/critical RUL thresholds)
+    try:
+        from services.predictive_maintenance_service import predictive_maintenance_service
+        predictive_maintenance_service.start_monitoring()
+        app.state.predictive_maintenance_service = predictive_maintenance_service
+        logger.info("✅ Predictive maintenance service started")
+    except Exception as e:
+        logger.warning(f"Predictive maintenance service not available: {e}")
+
     logger.info("✨ i-Drill Backend API Server is ready!")
     logger.info("📚 API Documentation: http://localhost:8001/docs")
     logger.info("🔍 Health Check: http://localhost:8001/health")
@@ -268,6 +280,14 @@ async def lifespan(app: FastAPI):
             logger.info("✅ Backup service stopped")
         except Exception as e:
             logger.error(f"Error stopping backup service: {e}")
+
+    # Stop predictive maintenance service
+    if hasattr(app.state, 'predictive_maintenance_service') and app.state.predictive_maintenance_service:
+        try:
+            app.state.predictive_maintenance_service.stop_monitoring()
+            logger.info("✅ Predictive maintenance service stopped")
+        except Exception as e:
+            logger.error(f"Error stopping predictive maintenance service: {e}")
     
     # Stop Data Bridge
     if hasattr(app.state, 'data_bridge') and app.state.data_bridge:
