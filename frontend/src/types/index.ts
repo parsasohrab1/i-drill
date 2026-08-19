@@ -14,6 +14,8 @@ export interface SensorDataPoint {
   mud_ph?: number
   gamma_ray?: number
   resistivity?: number
+  density?: number
+  porosity?: number
   pump_status?: number
   power_consumption?: number
   vibration_level?: number

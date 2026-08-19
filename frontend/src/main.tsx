@@ -4,6 +4,7 @@ import App from './App.tsx'
 import './index.css'
 import { ThemeProvider } from './context/ThemeContext'
 import { RoleProvider } from './context/RoleContext'
+import { RigConfigProvider } from './context/RigConfigContext'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
 const rootElement = document.getElementById('root')
@@ -26,7 +27,9 @@ ReactDOM.createRoot(rootElement).render(
     <ErrorBoundary>
       <ThemeProvider>
         <RoleProvider>
-          <App />
+          <RigConfigProvider>
+            <App />
+          </RigConfigProvider>
         </RoleProvider>
       </ThemeProvider>
     </ErrorBoundary>

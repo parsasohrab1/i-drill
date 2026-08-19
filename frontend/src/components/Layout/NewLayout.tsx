@@ -25,9 +25,11 @@ import {
   Network,
   HardDrive,
   Package,
+  Layers,
 } from 'lucide-react'
 import { useThemeMode } from '@/context/ThemeContext'
 import { useUserRole, UserRole } from '@/context/RoleContext'
+import { useRigConfig, RIG_TYPES, OPERATION_TYPES, RigType, OperationType } from '@/context/RigConfigContext'
 import { useI18n } from '@/i18n'
 import NotificationBadge from '@/components/Notifications/NotificationBadge'
 import { LanguageSwitcher } from '@/components/UI'
@@ -58,6 +60,20 @@ const ROLE_LABEL_KEY: Record<UserRole, string> = {
   maintenance: 'nav.roleMaintenance',
 }
 
+const RIG_TYPE_LABEL_KEY: Record<string, string> = {
+  onshore: 'rigConfig.rigTypeOnshore',
+  offshore: 'rigConfig.rigTypeOffshore',
+  workover: 'rigConfig.rigTypeWorkover',
+}
+
+const OPERATION_TYPE_LABEL_KEY: Record<string, string> = {
+  production: 'rigConfig.operationTypeProduction',
+  workover: 'rigConfig.operationTypeWorkover',
+  acidizing: 'rigConfig.operationTypeAcidizing',
+  development: 'rigConfig.operationTypeDevelopment',
+  observation: 'rigConfig.operationTypeObservation',
+}
+
 const menuSections: MenuSection[] = [
   {
     titleKey: 'nav.display',
@@ -85,6 +101,7 @@ const menuSections: MenuSection[] = [
       { name: 'Data Loggers', labelKey: 'nav.dataLoggers', path: '/data-loggers', icon: HardDrive, roles: ['engineer', 'maintenance'] },
       { name: 'Databases', labelKey: 'nav.databases', path: '/databases', icon: Database, roles: ['engineer', 'maintenance'] },
       { name: 'PDM', labelKey: 'nav.pdm', path: '/pdm', icon: Package, roles: ['engineer', 'maintenance'] },
+      { name: 'LWD/MWD', labelKey: 'nav.lwdMwd', path: '/lwd-mwd', icon: Layers, roles: ['viewer', 'operator', 'engineer', 'maintenance'] },
     ],
   },
   {
@@ -100,6 +117,7 @@ export default function NewLayout({ children }: LayoutProps) {
   const location = useLocation()
   const { mode, toggle } = useThemeMode()
   const { role, setRole } = useUserRole()
+  const { rigType, setRigType, operationType, setOperationType } = useRigConfig()
   const { t, isRTL } = useI18n()
   const [isMobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isScrolled, setScrolled] = useState(false)
@@ -215,6 +233,32 @@ export default function NewLayout({ children }: LayoutProps) {
 
           <div className="flex items-center gap-3">
             <NotificationBadge />
+
+            <select
+              value={rigType}
+              onChange={(e) => setRigType(e.target.value as RigType)}
+              title={t('rigConfig.rigType')}
+              className="hidden md:block bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white"
+            >
+              {RIG_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {t(RIG_TYPE_LABEL_KEY[value])}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={operationType}
+              onChange={(e) => setOperationType(e.target.value as OperationType)}
+              title={t('rigConfig.operationType')}
+              className="hidden md:block bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white"
+            >
+              {OPERATION_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {t(OPERATION_TYPE_LABEL_KEY[value])}
+                </option>
+              ))}
+            </select>
 
             <select
               value={role}

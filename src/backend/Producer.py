@@ -111,6 +111,8 @@ def generate_sensor_data(device_id, timestamp):
         'mud_ph': max(0, np.random.normal(8.5, 0.2)),
         'gamma_ray': max(0, np.random.normal(85, 15)),
         'resistivity': max(0, np.random.normal(20, 5)),
+        'density': max(0, np.random.normal(2.55, 0.1)),
+        'porosity': min(100, max(0, np.random.normal(15, 4))),
         'pump_status': np.random.choice([0, 1], p=[0.01, 0.99]),
         'power_consumption': max(0, np.random.normal(200, 20)),
         'vibration_level': max(0, np.random.normal(0.8, 0.3)),
@@ -120,38 +122,6 @@ def generate_sensor_data(device_id, timestamp):
         'failure_type': 'None'
     }
 
-    # حذف هدف‌ها (در اینجا تولید نشده‌اند)
-    return record
-
-# --- Infinite Stream ---
-import logging
-logger = logging.getLogger(__name__)
-logger.info(f"Sending streaming data for {rig_id} to Kafka topic '{topic}' ... (Ctrl+C to stop)")
-
-record_id = 0
-try:
-    while True:
-        record = generate_one_record(seconds_since_start)
-        
-        try:
-            producer.produce(topic, key=str(record_id), value=json.dumps(record))
-            producer.poll(0)
-            print(f"[{record_id}] Sent record at {record['Timestamp']}")
-            logger.debug(f"Produced record {record_id} to topic {topic}")
-            
-        except Exception as e:
-            logger.error(f"Failed to produce record {record_id}: {e}")
-            print(f"❌ Failed to send record {record_id}: {e}")
-        
-        record_id += 1
-        seconds_since_start += 1
-        time.sleep(1)
-
-except KeyboardInterrupt:
-    logger.info("Producer stopped by user")
-    print("\n⛔️ Stopped by user.")
-    producer.flush()
-    logger.info("Producer flushed and closed")
     # Add 5% chance of failure
     if random.random() < 0.05:
         data['maintenance_flag'] = 1

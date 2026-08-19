@@ -20,6 +20,7 @@ import Checklist from './pages/Checklist/Checklist'
 import AlarmSystems from './pages/Alarms/AlarmSystems'
 import Login from './pages/Login/Login'
 import PDM from './pages/PDM/PDM'
+import LWDMWD from './pages/LWDMWD/LWDMWD'
 import ComingSoon from './pages/ComingSoon/ComingSoon'
 
 function App() {
@@ -56,6 +57,7 @@ function App() {
                       <Route path="/alarms" element={<AlarmSystems />} />
                       <Route path="/reporting" element={<Reporting />} />
                       <Route path="/pdm" element={<PDM />} />
+                      <Route path="/lwd-mwd" element={<LWDMWD />} />
                       <Route path="/graph-analysis" element={<ComingSoon title="Graph Analysis" />} />
                       <Route path="/3d-analysis" element={<ComingSoon title="3D Analysis" />} />
                       <Route path="/connection" element={<ComingSoon title="Connection" />} />

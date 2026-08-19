@@ -316,13 +316,41 @@ class DataService:
             logger.error(f"Error getting analytics summary: {e}")
             return None
     
+    # Kafka producer messages (Producer.py / the frontend's live WebSocket
+    # payload) use field names that don't all match the SensorData ORM
+    # columns - e.g. mud_flow_rate vs. mud_flow, vibration_level vs.
+    # vibration - plus extra telemetry (bit_temperature, failure_type, etc.)
+    # that has no corresponding column. Passing such a dict straight to
+    # SensorData(**data) raises TypeError on the first mismatched key,
+    # which insert_sensor_data/bulk_insert_sensor_data silently swallowed
+    # via their except Exception - meaning live sensor data (including
+    # gamma_ray/resistivity/density/porosity) was never actually being
+    # persisted. This maps and filters to the real column set instead.
+    _SENSOR_DATA_FIELD_ALIASES = {
+        'mud_flow_rate': 'mud_flow',
+        'vibration_level': 'vibration',
+    }
+
+    @classmethod
+    def _map_to_sensor_data_kwargs(cls, data: Dict[str, Any]) -> Dict[str, Any]:
+        valid_columns = set(SensorData.__table__.columns.keys())
+        mapped: Dict[str, Any] = {}
+        for key, value in data.items():
+            column = cls._SENSOR_DATA_FIELD_ALIASES.get(key, key)
+            if column not in valid_columns:
+                continue
+            if column == 'timestamp' and isinstance(value, str):
+                value = datetime.fromisoformat(value)
+            mapped[column] = value
+        return mapped
+
     def insert_sensor_data(self, data: Dict[str, Any]) -> bool:
         """
         Insert a single sensor data record
-        
+
         Args:
             data: Sensor data dictionary
-            
+
         Returns:
             True if successful, False otherwise
         """
@@ -330,21 +358,21 @@ class DataService:
             return False
         try:
             with self.db_manager.session_scope() as session:
-                sensor_record = SensorData(**data)
+                sensor_record = SensorData(**self._map_to_sensor_data_kwargs(data))
                 session.add(sensor_record)
                 return True
-                
+
         except Exception as e:
             logger.error(f"Error inserting sensor data: {e}")
             return False
-    
+
     def bulk_insert_sensor_data(self, data_list: List[Dict[str, Any]]) -> bool:
         """
         Bulk insert sensor data records
-        
+
         Args:
             data_list: List of sensor data dictionaries
-            
+
         Returns:
             True if successful, False otherwise
         """
@@ -352,7 +380,7 @@ class DataService:
             return False
         try:
             with self.db_manager.session_scope() as session:
-                objects = [SensorData(**data) for data in data_list]
+                objects = [SensorData(**self._map_to_sensor_data_kwargs(data)) for data in data_list]
                 session.bulk_save_objects(objects)
                 logger.info(f"Bulk inserted {len(data_list)} sensor records")
                 return True
