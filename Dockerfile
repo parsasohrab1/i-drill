@@ -29,7 +29,7 @@ COPY requirements ./requirements
 # even though nothing is actually wrong - a longer timeout with retries
 # rides out a slow but working connection instead of failing on it.
 RUN pip install --no-cache-dir --timeout 120 --retries 5 -r requirements/backend.txt \
-    && pip install --no-cache-dir --timeout 120 --retries 5 torch>=2.5.1,<2.6.0 --index-url https://download.pytorch.org/whl/cpu
+    && pip install --no-cache-dir --timeout 120 --retries 5 "torch>=2.5.1,<2.6.0" --index-url https://download.pytorch.org/whl/cpu
 
 # Copy entire project structure
 COPY . .
