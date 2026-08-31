@@ -33,10 +33,20 @@ def upgrade() -> None:
     
     # Check if TimescaleDB extension is available
     conn = op.get_bind()
-    
-    # Try to enable TimescaleDB extension
+
+    # Try to enable TimescaleDB extension. This runs inside a SAVEPOINT
+    # (begin_nested) rather than directly on the migration's outer
+    # transaction: plain postgres:16-alpine (this project's default image)
+    # doesn't ship the extension, so this always fails there - and without
+    # the savepoint, Postgres marks the whole transaction as aborted on
+    # that failure, so every statement after this one (even the harmless
+    # table-existence SELECT below) would raise
+    # "current transaction is aborted, commands ignored until end of
+    # transaction block" and the migration would never get past this
+    # point on a stock Postgres image.
     try:
-        conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
+        with conn.begin_nested():
+            conn.execute(sa.text("CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"))
         print("✅ TimescaleDB extension enabled")
         use_timescaledb = True
     except Exception as e:

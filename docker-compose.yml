@@ -35,7 +35,12 @@ services:
       # via the same FASTAPI_HOST_PORT variable.
       - "${FASTAPI_HOST_PORT:-8001}:8001"
     working_dir: /src/backend
-    command: uvicorn app:app --host 0.0.0.0 --port 8001
+    # Nothing else creates the database schema (app.py deliberately doesn't
+    # call create_all() - see database.py's init_database docstring), so
+    # without this every table query/insert fails on a fresh Postgres
+    # volume ("relation ... does not exist") and the consumer/producer
+    # crash-loop waiting for tables that will never appear on their own.
+    command: sh -c "alembic upgrade head && uvicorn app:app --host 0.0.0.0 --port 8001"
     env_file:
       - .env
     environment:
@@ -59,6 +64,19 @@ services:
       - MLFLOW_EXPERIMENT_NAME=i-drill-models
       # Database connection (uses POSTGRES_USER and POSTGRES_PASSWORD from .env)
       - DATABASE_URL=postgresql://${POSTGRES_USER:-drill_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-drilling_db}
+      # processing/dvr.py (imported at startup via api/routes/producer.py ->
+      # services/data_bridge.py -> services/integration_service.py ->
+      # services/dvr_service.py) requires DB_PASSWORD and raises at import
+      # time without it - this was missing entirely (only DATABASE_URL was
+      # set), so the whole fastapi container crashed on every startup and
+      # never served anything, even though `docker compose ps` doesn't
+      # always make that obvious (the container just exits and no longer
+      # shows up as its own line, rather than clearly "unhealthy").
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_USER=${POSTGRES_USER:-drill_user}
+      - DB_NAME=${POSTGRES_DB:-drilling_db}
+      - DB_HOST=postgres
+      - DB_PORT=5432
       # Default admin account (must be set in .env)
       - DEFAULT_ADMIN_USERNAME=${DEFAULT_ADMIN_USERNAME:-admin}
       - DEFAULT_ADMIN_PASSWORD=${DEFAULT_ADMIN_PASSWORD}
