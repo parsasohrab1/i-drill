@@ -1,0 +1,44 @@
+{
+  "dataset": "USROP",
+  "source_url": "https://github.com/AndrzejTunkiel/USROP",
+  "paper_doi": "10.1016/j.petrol.2020.108069",
+  "licence": "CC BY-NC-SA 4.0",
+  "downloaded_utc": "2026-12-15T06:56:11.115320+00:00",
+  "files": [
+    {
+      "name": "USROP_A 0 N-NA_F-9_Ad.csv",
+      "bytes": 2121157,
+      "sha256": "8f6c1dbb8636cdfaf2f8091ec745cc69c38f42f5e8b326fc777208a9ff65e415"
+    },
+    {
+      "name": "USROP_A 1 N-S_F-7d.csv",
+      "bytes": 1091824,
+      "sha256": "e556259dbfedfb1feccb03587da1e9957fd5710abc088dc5ee333fea0e704741"
+    },
+    {
+      "name": "USROP_A 2 N-SH_F-14d.csv",
+      "bytes": 8433141,
+      "sha256": "8ea40ee428b7760f048b060615a9d8ea9bede03fb88ea33313a80d6f15c45489"
+    },
+    {
+      "name": "USROP_A 3 N-SH-F-15d.csv",
+      "bytes": 8200281,
+      "sha256": "811c8c08f28f7ccbbb7ceb90c623811bc02f6c7497184ba54b1c3ecf9ea9d014"
+    },
+    {
+      "name": "USROP_A 4 N-SH_F-15Sd.csv",
+      "bytes": 8644334,
+      "sha256": "78b95f44fd2829c734854ac71c5655e5b5ce5c4e9250cbd58a286edd7c783a38"
+    },
+    {
+      "name": "USROP_A 5 N-SH-F-5d.csv",
+      "bytes": 3258517,
+      "sha256": "c95dc2653f79403aa51fb4ce91ebf296cf0a0b5b8bbbae0d16ffec136c6d8f38"
+    },
+    {
+      "name": "USROP_A 6 N-SH_F-9d.csv",
+      "bytes": 1348122,
+      "sha256": "8d53b98e28ee246a6673e518df34fd0052f69ea42f92704c409221a84ca9836f"
+    }
+  ]
+}

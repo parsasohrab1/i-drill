@@ -24,6 +24,21 @@ i-Drill is a comprehensive intelligent drilling automation platform that combine
 - 🚀 **MLOps Ready** - MLflow integration for model lifecycle management
 - 🐳 **Docker Support** - Containerized deployment with Docker Compose
 
+## Maturity level 5 evidence
+
+Validated offline prototype on **real public drilling data** (not synthetic substitution).
+
+| Item | Detail |
+|------|--------|
+| Primary dataset | [USROP](https://github.com/AndrzejTunkiel/USROP) (Volve-derived ROP benchmark, 7 wells, ~199k rows) — CC BY-NC-SA 4.0; doi:[10.1016/j.petrol.2020.108069](https://doi.org/10.1016/j.petrol.2020.108069) |
+| External check | [Utah FORGE Well 58-32](https://gdr.openei.org/submissions/1113) processed Pason log — CC BY 4.0; doi:[10.15121/1495411](https://doi.org/10.15121/1495411) |
+| Method | HistGradientBoosting ROP model + relative-residual split conformal intervals; leave-one-well-out; local recalibration; low-ROP point alerts (ŷ&lt;τ) and conformal-gated alerts |
+| Reproduce | `python -m research.i_drill_validation.run_eval` (downloads data if missing, writes `research/i_drill_validation/results/results.json` and figures) |
+| Tests | `python -m pytest research/i_drill_validation/tests -q` |
+| Headline metrics (from `results.json`) | USROP LOO: HGB MAE **9.35 m/h** (mean baseline 17.83; ridge 15.99); pooled conformal coverage mean **0.862** (worst well 0.554) vs nominal 0.90; point low-ROP alert F1 **0.367** (precision 0.754). FORGE external: HGB MAE **16.36 m/h**; local coverage 1.0 at very wide intervals (domain gap). |
+| Limits | Software study only — **no** closed-loop rig control, **no** plant SCADA deployment, **no** certified field advisory. Low-ROP labels are train-quantile proxies, not annotated stick-slip. FORGE missing channels are median-imputed from USROP. |
+| Manifests | `data/public/usrop/MANIFEST.json`, `data/public/forge/MANIFEST.json` (URL, licence, sha256, download timestamp) |
+
 ## 🏗️ System Architecture
 
 ```
