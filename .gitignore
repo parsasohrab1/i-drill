@@ -103,3 +103,7 @@ outputs/
 playwright-report/
 test-results/
 *.zip
+# Daily watch generated outputs
+ops/daily-watch/reports/*
+!ops/daily-watch/reports/.gitkeep
+ops/daily-watch/reports/watch-state.json

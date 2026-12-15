@@ -1,0 +1,69 @@
+{
+  "product": "i-Drill",
+  "keywords": [
+    "drilling automation",
+    "drillops",
+    "smartros",
+    "novos",
+    "rigcloud",
+    "WITSML",
+    "drilling NPT AI",
+    "predictive maintenance drilling"
+  ],
+  "competitors": [
+    {
+      "name": "SLB DrillOps",
+      "url": "https://www.slb.com/products-and-services/delivering-digital-at-scale/software/delfi/delfi-solutions/drillops",
+      "notes": "OEM automation / analytics"
+    },
+    {
+      "name": "Nabors SmartROS",
+      "url": "https://www.nabors.com/drilling-automation/smartros/",
+      "notes": "Rig OS"
+    },
+    {
+      "name": "NOV NOVOS",
+      "url": "https://www.nov.com/products/novos",
+      "notes": "Process automation"
+    },
+    {
+      "name": "RigCLOUD",
+      "url": "https://rigcloud.com/platform/",
+      "notes": "Cloud/edge platform — potential partner layer"
+    },
+    {
+      "name": "PUM Upstream (aitdco)",
+      "url": "https://aitdco.com/fa/pum-upstream-management-platform/",
+      "notes": "Iran DOF platform"
+    },
+    {
+      "name": "Pasargad PEDC news (PUM)",
+      "url": "https://www.pedc.ir/fa/media/news/id/8955",
+      "notes": "Iran deployment claims context"
+    }
+  ],
+  "feeds": [
+    {
+      "name": "SHANA energy news (EN)",
+      "url": "https://en.shana.ir/rss"
+    },
+    {
+      "name": "Oil & Gas Journal — drilling topic search page",
+      "url": "https://www.ogj.com/drilling-production"
+    }
+  ],
+  "tech_watch": [
+    {
+      "name": "Energistics WITSML",
+      "url": "https://www.energistics.org/witsml-data-standards/"
+    },
+    {
+      "name": "Apache Kafka releases",
+      "url": "https://kafka.apache.org/downloads"
+    },
+    {
+      "name": "FastAPI release notes",
+      "url": "https://fastapi.tiangolo.com/release-notes/"
+    }
+  ]
+}
