@@ -88,10 +88,13 @@ AppData/
 
 # Results and outputs
 results/
+!research/i_drill_validation/results/
+!research/i_drill_validation/results/**
 outputs/
 *.png
 *.jpg
 *.jpeg
+!research/i_drill_validation/figures/*.png
 
 # Kafka
 *.lock
@@ -103,3 +106,15 @@ outputs/
 playwright-report/
 test-results/
 *.zip
+
+
+# Maturity level 5 public-data evidence (keep manifests, results, figures)
+!data/public/
+!data/public/**/
+!data/public/**/MANIFEST.json
+!data/public/**/SOURCE_README.md
+!research/i_drill_validation/results/
+!research/i_drill_validation/results/**
+!research/i_drill_validation/figures/
+!research/i_drill_validation/figures/**
+!research/i_drill_validation/figures/*.png
