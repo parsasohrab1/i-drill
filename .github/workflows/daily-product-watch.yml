@@ -1,0 +1,51 @@
+name: Daily Product Watch
+
+on:
+  schedule:
+    # 05:30 UTC ≈ 09:00 Asia/Tehran (standard); adjust seasonally if needed
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  daily-watch:
+    name: Smoke · deps · competitor watch · scorecard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal Python tooling
+        run: |
+          python -m pip install --upgrade pip
+          # soft tools — scripts tolerate absence
+          pip install pip-audit || true
+          # project deps not required for compileall / path smoke
+
+      - name: Ensure reports directory
+        run: mkdir -p ops/daily-watch/reports && touch ops/daily-watch/reports/.gitkeep
+
+      - name: Run daily watch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DAILY_WATCH_WEBHOOK_URL: ${{ secrets.DAILY_WATCH_WEBHOOK_URL }}
+        run: python3 ops/daily-watch/run_daily_watch.py
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-watch-${{ github.run_id }}
+          path: |
+            ops/daily-watch/reports/
+            ops/daily-watch/maturity-scorecard.md
+          if-no-files-found: warn
